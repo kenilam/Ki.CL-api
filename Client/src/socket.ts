@@ -1,4 +1,9 @@
-import { createClient, MessageType, stringifyMessage, type Client } from 'graphql-ws';
+import {
+  createClient,
+  MessageType,
+  stringifyMessage,
+  type Client,
+} from 'graphql-ws';
 
 /** How often an idle socket is pinged. */
 const PING_MS = 10_000;
@@ -28,7 +33,9 @@ export function createSocketClient(url: string): Client {
 
   const expectPong = () => {
     clearTimeout(pongTimer);
-    pongTimer = setTimeout(() => client.terminate(), PONG_TIMEOUT_MS);
+    pongTimer = setTimeout(() => {
+      return client.terminate();
+    }, PONG_TIMEOUT_MS);
   };
 
   const client = createClient({
@@ -42,16 +49,22 @@ export function createSocketClient(url: string): Client {
     keepAlive: PING_MS,
     // A subscription that gives up shows as a failure the visitor can't act on.
     retryAttempts: Infinity,
-    shouldRetry: () => true,
-    retryWait: (retries) =>
-      new Promise((resolve) => {
-        const timer = setTimeout(resolve, Math.min(1000 * 2 ** retries, MAX_RETRY_WAIT_MS));
+    shouldRetry: () => {
+      return true;
+    },
+    retryWait: (retries) => {
+      return new Promise((resolve) => {
+        const timer = setTimeout(
+          resolve,
+          Math.min(1000 * 2 ** retries, MAX_RETRY_WAIT_MS)
+        );
 
         retryNow = () => {
           clearTimeout(timer);
           resolve();
         };
-      }),
+      });
+    },
     on: {
       opened: (opened) => {
         socket = opened as WebSocket;
@@ -61,10 +74,14 @@ export function createSocketClient(url: string): Client {
         socket = undefined;
       },
       ping: (received) => {
-        if (!received) expectPong();
+        if (!received) {
+          expectPong();
+        }
       },
       pong: (received) => {
-        if (received) clearTimeout(pongTimer);
+        if (received) {
+          clearTimeout(pongTimer);
+        }
       },
     },
   });
@@ -79,7 +96,9 @@ export function createSocketClient(url: string): Client {
   };
 
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') check();
+    if (document.visibilityState === 'visible') {
+      check();
+    }
   });
   window.addEventListener('online', check);
 

@@ -35,11 +35,20 @@ export function refresh(uri: string): Promise<boolean> {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ operationName: 'kicl_refreshToken', query: print(Kicl_RefreshTokenDocument) }),
+    body: JSON.stringify({
+      operationName: 'kicl_refreshToken',
+      query: print(Kicl_RefreshTokenDocument),
+    }),
   })
-    .then((response) => response.json())
-    .then((body: { data?: { refreshToken?: boolean | null } }) => body.data?.refreshToken === true)
-    .catch(() => false)
+    .then((response) => {
+      return response.json();
+    })
+    .then((body: { data?: { refreshToken?: boolean | null } }) => {
+      return body.data?.refreshToken === true;
+    })
+    .catch(() => {
+      return false;
+    })
     .finally(() => {
       refreshing = undefined;
     });

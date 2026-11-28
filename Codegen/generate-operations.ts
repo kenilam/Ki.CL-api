@@ -3,7 +3,7 @@
  * Uses buildOperationNodeForField to generate full operations for each
  * query / mutation / subscription. Prefixes all operation names with kicl_
  *
- * Run: npx tsx Codegen/generateOperations.ts
+ * Run: npx tsx Codegen/generate-operations.ts
  */
 import { buildSchema, OperationTypeNode, print } from 'graphql';
 import { buildOperationNodeForField } from '@graphql-tools/utils';
@@ -33,7 +33,9 @@ const DEPTH_BY_FIELD: Record<string, number> = {
   kineticLightSave: 3,
 };
 
-const depthFor = (fieldName: string): number => DEPTH_BY_FIELD[fieldName] ?? MAX_DEPTH;
+const depthFor = (fieldName: string): number => {
+  return DEPTH_BY_FIELD[fieldName] ?? MAX_DEPTH;
+};
 /** Nested children depth - matches server heightLimit max (3). */
 const TREE_OF_LIFE_DEPTH = 3;
 /**
@@ -70,15 +72,20 @@ const TREE_NODE_FIELDS = [
  * Nesting this per descendant too would duplicate the same chain hundreds
  * of times over in one response.
  */
-function buildTreeOfLifeAncestorSelection(depth: number, indent: string): string {
+function buildTreeOfLifeAncestorSelection(
+  depth: number,
+  indent: string
+): string {
   if (depth <= 0) {
     return '';
   }
 
-  const fields = TREE_NODE_FIELDS.map((field) => `${indent}${field}`).join('\n');
-  const siblingFields = TREE_NODE_FIELDS
-    .map((field) => `${indent}  ${field}`)
-    .join('\n');
+  const fields = TREE_NODE_FIELDS.map((field) => {
+    return `${indent}${field}`;
+  }).join('\n');
+  const siblingFields = TREE_NODE_FIELDS.map((field) => {
+    return `${indent}  ${field}`;
+  }).join('\n');
   const nested = buildTreeOfLifeAncestorSelection(depth - 1, `${indent}  `);
   const ancestorBlock = nested
     ? `\n${indent}ancestor {\n${nested}\n${indent}}`
@@ -92,7 +99,9 @@ ${indent}}${ancestorBlock}`;
 
 /** Shallow single-level ancestor - used on every descendant node (cheap). */
 function buildTreeOfLifeNodeFields(indent: string): string {
-  const fieldLines = TREE_NODE_FIELDS.map((field) => `${indent}${field}`).join('\n');
+  const fieldLines = TREE_NODE_FIELDS.map((field) => {
+    return `${indent}${field}`;
+  }).join('\n');
   return `${fieldLines}
 ${indent}visualScore {
 ${indent}  overall
@@ -114,10 +123,12 @@ ${indent}}`;
 
 /** Full fields for the query's own root node - includes the deep ancestor chain. */
 function buildTreeOfLifeRootFields(indent: string): string {
-  const fieldLines = TREE_NODE_FIELDS.map((field) => `${indent}${field}`).join('\n');
+  const fieldLines = TREE_NODE_FIELDS.map((field) => {
+    return `${indent}${field}`;
+  }).join('\n');
   const ancestorChain = buildTreeOfLifeAncestorSelection(
     TREE_OF_LIFE_ANCESTOR_DEPTH,
-    `${indent}  `,
+    `${indent}  `
   );
 
   return `${fieldLines}
@@ -136,7 +147,10 @@ ${indent}  generator
 ${indent}}`;
 }
 
-function buildTreeOfLifeDescendantsSelection(depth: number, indent: string): string {
+function buildTreeOfLifeDescendantsSelection(
+  depth: number,
+  indent: string
+): string {
   if (depth <= 0) {
     return '';
   }
@@ -152,7 +166,10 @@ function buildTreeOfLifeDescendantsSelection(depth: number, indent: string): str
 
 function buildTreeOfLifeSubtreeOperation(): string {
   const rootFields = buildTreeOfLifeRootFields('    ');
-  const descendants = buildTreeOfLifeDescendantsSelection(TREE_OF_LIFE_DEPTH, '    ');
+  const descendants = buildTreeOfLifeDescendantsSelection(
+    TREE_OF_LIFE_DEPTH,
+    '    '
+  );
 
   return `query ${PREFIX}treeOfLifeSubtree($ottId: Int, $nodeId: String, $heightLimit: Int = 3) {
   treeOfLifeSubtree(ottId: $ottId, nodeId: $nodeId, heightLimit: $heightLimit) {
@@ -166,7 +183,10 @@ ${descendants}
 
 function buildTreeOfLifeSubtreesOperation(): string {
   const rootFields = buildTreeOfLifeRootFields('    ');
-  const descendants = buildTreeOfLifeDescendantsSelection(TREE_OF_LIFE_DEPTH, '    ');
+  const descendants = buildTreeOfLifeDescendantsSelection(
+    TREE_OF_LIFE_DEPTH,
+    '    '
+  );
 
   return `query ${PREFIX}treeOfLifeSubtrees($ottIds: [Int!], $nodeIds: [String!], $heightLimit: Int = 3) {
   treeOfLifeSubtrees(ottIds: $ottIds, nodeIds: $nodeIds, heightLimit: $heightLimit) {
@@ -178,7 +198,9 @@ ${descendants}
 }`;
 }
 
-const schema = buildSchema(readFileSync(appRoot.resolve('Codegen/schema.graphql'), 'utf8'));
+const schema = buildSchema(
+  readFileSync(appRoot.resolve('Codegen/schema.graphql'), 'utf8')
+);
 
 const operations: string[] = [];
 
@@ -186,7 +208,9 @@ const operations: string[] = [];
 const queryType = schema.getQueryType();
 if (queryType) {
   for (const fieldName of Object.keys(queryType.getFields())) {
-    if (fieldName.startsWith('_')) continue;
+    if (fieldName.startsWith('_')) {
+      continue;
+    }
 
     // Recursive TreeOfLifeNode needs an explicit deep selection set.
     if (fieldName === 'treeOfLifeSubtree') {
@@ -209,7 +233,7 @@ if (queryType) {
     const printed = print(node);
     const renamed = printed.replace(
       /^query\s+\w+/,
-      `query ${PREFIX}${fieldName}`,
+      `query ${PREFIX}${fieldName}`
     );
     operations.push(renamed);
   }
@@ -219,7 +243,9 @@ if (queryType) {
 const mutationType = schema.getMutationType();
 if (mutationType) {
   for (const fieldName of Object.keys(mutationType.getFields())) {
-    if (fieldName.startsWith('_')) continue;
+    if (fieldName.startsWith('_')) {
+      continue;
+    }
 
     const node = buildOperationNodeForField({
       schema,
@@ -231,7 +257,7 @@ if (mutationType) {
     const printed = print(node);
     const renamed = printed.replace(
       /^mutation\s+\w+/,
-      `mutation ${PREFIX}${fieldName}`,
+      `mutation ${PREFIX}${fieldName}`
     );
     operations.push(renamed);
   }
@@ -241,7 +267,9 @@ if (mutationType) {
 const subscriptionType = schema.getSubscriptionType();
 if (subscriptionType) {
   for (const fieldName of Object.keys(subscriptionType.getFields())) {
-    if (fieldName.startsWith('_')) continue;
+    if (fieldName.startsWith('_')) {
+      continue;
+    }
 
     const node = buildOperationNodeForField({
       schema,
@@ -253,7 +281,7 @@ if (subscriptionType) {
     const printed = print(node);
     const renamed = printed.replace(
       /^subscription\s+\w+/,
-      `subscription ${PREFIX}${fieldName}`,
+      `subscription ${PREFIX}${fieldName}`
     );
     operations.push(renamed);
   }
@@ -262,5 +290,7 @@ if (subscriptionType) {
 const output = operations.join('\n\n') + '\n';
 const outputPath = appRoot.resolve('Client/src/operations.graphql');
 writeFileSync(outputPath, output);
-console.log(`✅ Generated operations.graphql with ${PREFIX} prefix (${operations.length} operations)`);
+console.log(
+  `✅ Generated operations.graphql with ${PREFIX} prefix (${operations.length} operations)`
+);
 console.log(`   → ${outputPath}`);

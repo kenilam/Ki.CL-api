@@ -14,20 +14,32 @@ import { from, mergeMap, of, throwError } from 'rxjs';
 import * as language from 'api/language';
 import * as renewal from 'api/renewal';
 import { createSocketClient } from 'api/socket';
-import { toWsUri } from 'api/wsUri';
+import { toWsUri } from 'api/ws-uri';
 
 const RENEWALS: Record<string, (uri: string) => Promise<boolean>> = {
-  EXPIRED: (uri) => renewal.refresh(uri).then((refreshed) => refreshed || renewal.session()),
-  UNAUTHORIZED: () => renewal.session(),
-  CAPTCHA_REQUIRED: () => renewal.session(),
-  UNAUTHENTICATED: () => renewal.session(),
+  EXPIRED: (uri) => {
+    return renewal.refresh(uri).then((refreshed) => {
+      return refreshed || renewal.session();
+    });
+  },
+  UNAUTHORIZED: () => {
+    return renewal.session();
+  },
+  CAPTCHA_REQUIRED: () => {
+    return renewal.session();
+  },
+  UNAUTHENTICATED: () => {
+    return renewal.session();
+  },
 };
 
 function renewalLink(uri: string, socket: Client | null) {
   return new ErrorLink(({ error, result, operation, forward }) => {
     const renew = CombinedGraphQLErrors.is(error)
       ? error.errors
-          .map((graphQLError) => RENEWALS[String(graphQLError.extensions?.code)])
+          .map((graphQLError) => {
+            return RENEWALS[String(graphQLError.extensions?.code)];
+          })
           .find(Boolean)
       : undefined;
 
@@ -38,22 +50,23 @@ function renewalLink(uri: string, socket: Client | null) {
     return from(renew(uri)).pipe(
       mergeMap((renewed) => {
         if (!renewed) {
-          return result ? of(result) : throwError(() => error);
+          return result
+            ? of(result)
+            : throwError(() => {
+                return error;
+              });
         }
 
         socket?.terminate();
         operation.setContext({ renewed: true });
 
         return forward(operation);
-      }),
+      })
     );
   });
 }
 
-function createClient(
-  uri: string,
-  wsUri: string,
-): ApolloClient {
+function createClient(uri: string, wsUri: string): ApolloClient {
   const httpLink = createHttpLink({
     uri,
     credentials: 'include',
@@ -62,7 +75,8 @@ function createClient(
     },
   });
 
-  const socket = typeof window !== 'undefined' ? createSocketClient(wsUri) : null;
+  const socket =
+    typeof window !== 'undefined' ? createSocketClient(wsUri) : null;
   const wsLink = socket ? new GraphQLWsLink(socket) : null;
 
   const transport =
@@ -76,7 +90,7 @@ function createClient(
             );
           },
           wsLink,
-          language.link.concat(httpLink),
+          language.link.concat(httpLink)
         )
       : language.link.concat(httpLink);
 
@@ -88,8 +102,9 @@ function createClient(
         Query: {
           fields: {
             swatch: {
-              read: (_, { args, toReference }) =>
-                toReference({ __typename: 'Swatch', id: args?.id }),
+              read: (_, { args, toReference }) => {
+                return toReference({ __typename: 'Swatch', id: args?.id });
+              },
             },
           },
         },
@@ -115,10 +130,7 @@ function createClient(
 
 let clientInstance: ApolloClient | null = null;
 
-export function getClient(
-  uri: string = '/api',
-  wsUri?: string,
-): ApolloClient {
+export function getClient(uri: string = '/api', wsUri?: string): ApolloClient {
   if (!clientInstance) {
     clientInstance = createClient(uri, wsUri ?? toWsUri(uri));
   }

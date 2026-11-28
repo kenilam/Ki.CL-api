@@ -12,5 +12,9 @@ interface ProviderProps {
 }
 
 export function Provider({ uri = '/api', wsUri, children }: ProviderProps) {
-  return <BaseApolloProvider client={getClient(uri, wsUri)}>{children}</BaseApolloProvider>;
+  return (
+    <BaseApolloProvider client={getClient(uri, wsUri)}>
+      {children}
+    </BaseApolloProvider>
+  );
 }

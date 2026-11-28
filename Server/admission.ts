@@ -5,9 +5,16 @@ import * as sessions from './sessions.js';
 import * as tokens from './tokens.js';
 import * as turnstile from './turnstile.js';
 
-type Refusal = { ok: false; code: 'CAPTCHA_REQUIRED' | 'UNAUTHORIZED'; message: string; status: 401 | 403; clear: boolean };
+type Refusal = {
+  ok: false;
+  code: 'CAPTCHA_REQUIRED' | 'UNAUTHORIZED';
+  message: string;
+  status: 401 | 403;
+  clear: boolean;
+};
 
-export type Admission = { ok: true; cookie: string; setCookies: string[]; issued: boolean } | Refusal;
+export type Admission =
+  { ok: true; cookie: string; setCookies: string[]; issued: boolean } | Refusal;
 
 const CAPTCHA_REQUIRED: Refusal = {
   ok: false,
@@ -29,21 +36,40 @@ const UNAUTHORIZED: Refusal = {
 const WHITE_LIST = new Set(
   (process.env.WHITE_LIST_OPERATION ?? '')
     .split(',')
-    .map((field) => field.trim())
-    .filter(Boolean),
+    .map((field) => {
+      return field.trim();
+    })
+    .filter(Boolean)
 );
 
-export function whiteListed(query: string | undefined, operationName: string | undefined): boolean {
+export function whiteListed(
+  query: string | undefined,
+  operationName: string | undefined
+): boolean {
   if (!query || !WHITE_LIST.size) {
     return false;
   }
 
   try {
-    const fields = (getOperationAST(parse(query), operationName)?.selectionSet.selections ?? [])
-      .filter((selection) => selection.kind === Kind.FIELD && selection.name.value !== '__typename')
-      .map((selection) => (selection.kind === Kind.FIELD ? selection.name.value : ''));
+    const fields = (
+      getOperationAST(parse(query), operationName)?.selectionSet.selections ??
+      []
+    )
+      .filter((selection) => {
+        return (
+          selection.kind === Kind.FIELD && selection.name.value !== '__typename'
+        );
+      })
+      .map((selection) => {
+        return selection.kind === Kind.FIELD ? selection.name.value : '';
+      });
 
-    return fields.length > 0 && fields.every((field) => WHITE_LIST.has(field));
+    return (
+      fields.length > 0 &&
+      fields.every((field) => {
+        return WHITE_LIST.has(field);
+      })
+    );
   } catch {
     return false;
   }
@@ -51,7 +77,7 @@ export function whiteListed(query: string | undefined, operationName: string | u
 
 async function exchangeToken(
   incoming: Record<string, string>,
-  turnstileToken: string | null,
+  turnstileToken: string | null
 ): Promise<Admission> {
   if (!(await turnstile.passes(turnstileToken))) {
     return CAPTCHA_REQUIRED;
@@ -63,7 +89,12 @@ async function exchangeToken(
 
   const issued = await sessions.anonymous();
 
-  return { ok: true, cookie: cookies.header({ ...incoming, ...issued }), setCookies: cookies.set(issued), issued: true };
+  return {
+    ok: true,
+    cookie: cookies.header({ ...incoming, ...issued }),
+    setCookies: cookies.set(issued),
+    issued: true,
+  };
 }
 
 /**
@@ -71,12 +102,19 @@ async function exchangeToken(
  * expiry is checked per field, in `gateway.ts`, since `@public` fields such as
  * `refreshToken` run without a live one.
  */
-export async function admit(cookieHeader: string | null | undefined, turnstileToken: string | null): Promise<Admission> {
+export async function admit(
+  cookieHeader: string | null | undefined,
+  turnstileToken: string | null
+): Promise<Admission> {
   const incoming = cookies.parse(cookieHeader);
-  const kind = incoming.refresh_token ? await sessions.kind(incoming.refresh_token) : null;
+  const kind = incoming.refresh_token
+    ? await sessions.kind(incoming.refresh_token)
+    : null;
 
   if (!kind) {
-    return incoming.aud === 'user' ? UNAUTHORIZED : exchangeToken(incoming, turnstileToken);
+    return incoming.aud === 'user'
+      ? UNAUTHORIZED
+      : exchangeToken(incoming, turnstileToken);
   }
 
   if ((await tokens.check(incoming.access_token)) === 'invalid') {

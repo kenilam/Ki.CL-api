@@ -28,11 +28,18 @@ const Sessions = mongoose.model<Session>(
       kind: { type: String, enum: ['anon', 'user'], required: true },
       expiresAt: { type: Date, required: true },
     },
-    { collection: 'sessions', timestamps: { createdAt: true, updatedAt: false }, autoIndex: false, autoCreate: false },
-  ),
+    {
+      collection: 'sessions',
+      timestamps: { createdAt: true, updatedAt: false },
+      autoIndex: false,
+      autoCreate: false,
+    }
+  )
 );
 
-const digest = (token: string) => createHash('sha256').update(token).digest('hex');
+const digest = (token: string) => {
+  return createHash('sha256').update(token).digest('hex');
+};
 
 export async function connect(): Promise<void> {
   const uri = process.env.MONGODB_ATLAS_URI;
@@ -41,20 +48,32 @@ export async function connect(): Promise<void> {
     throw new Error('MONGODB_ATLAS_URI is not set.');
   }
 
-  await mongoose.connect(uri, { dbName: process.env.MONGODB_DATABASE || 'test', retryWrites: true, w: 'majority' });
+  await mongoose.connect(uri, {
+    dbName: process.env.MONGODB_DATABASE || 'test',
+    retryWrites: true,
+    w: 'majority',
+  });
 }
 
 /** The kind of the live session a refresh token belongs to, or null when it has expired or was never issued. */
-export async function kind(refreshToken: string): Promise<Session['kind'] | null> {
+export async function kind(
+  refreshToken: string
+): Promise<Session['kind'] | null> {
   const now = new Date();
   const hash = digest(refreshToken);
 
   const session = await Sessions.findOne(
     {
-      $or: [{ hash }, { previousHash: hash, rotatedAt: { $gt: new Date(now.getTime() - LEEWAY_MS) } }],
+      $or: [
+        { hash },
+        {
+          previousHash: hash,
+          rotatedAt: { $gt: new Date(now.getTime() - LEEWAY_MS) },
+        },
+      ],
       expiresAt: { $gt: now },
     },
-    { kind: 1 },
+    { kind: 1 }
   ).lean();
 
   return session?.kind ?? null;
@@ -68,7 +87,12 @@ export async function anonymous(): Promise<cookies.TokenSet> {
   const userGUID = randomUUID();
   const refreshToken = randomBytes(32).toString('base64url');
 
-  await Sessions.create({ hash: digest(refreshToken), userGUID, kind: 'anon', expiresAt: cookies.refreshTokenExpiry() });
+  await Sessions.create({
+    hash: digest(refreshToken),
+    userGUID,
+    kind: 'anon',
+    expiresAt: cookies.refreshTokenExpiry(),
+  });
 
   return {
     access_token: await tokens.sign(userGUID, cookies.accessTokenExpiry()),
