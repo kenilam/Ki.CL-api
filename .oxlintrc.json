@@ -70,6 +70,26 @@
       "rules": {
         "import/no-default-export": "off"
       }
+    },
+    {
+      "files": ["App/.client/**", "**/scripts/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "react-icons/*",
+                  "!react-icons/tb",
+                  "!react-icons/lib"
+                ],
+                "message": "Icons come from Tabler Icons: react-icons/tb."
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }
