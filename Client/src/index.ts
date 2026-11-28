@@ -4,7 +4,12 @@
 export { Provider } from './provider';
 export { getClient } from './apollo';
 export { onUnauthenticated } from './renewal';
-export { getSessionType, isAuthenticated, hasSession, getApiKey } from './utils';
+export {
+  getSessionType,
+  isAuthenticated,
+  hasSession,
+  getApiKey,
+} from './utils';
 /*
  * Typed documents, not generated hooks.
  *

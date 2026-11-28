@@ -6,7 +6,9 @@ import * as invoker from './invoker.js';
 export const toCore = createProxyMiddleware({
   pathFilter: ['/assets'],
   changeOrigin: true,
-  router: () => new URL(gateway.serviceUrl('core') ?? 'http://localhost').origin,
+  router: () => {
+    return new URL(gateway.serviceUrl('core') ?? 'http://localhost').origin;
+  },
   on: {
     proxyReq: (proxyReq) => {
       const authorization = invoker.authorization();

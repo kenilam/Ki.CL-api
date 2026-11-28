@@ -24,4 +24,10 @@ const records = await registry.read(source);
 const { publicSdl } = registry.compose(records);
 
 writeFileSync(appRoot.resolve('Codegen/schema.graphql'), `${publicSdl}\n`);
-console.log(`Wrote the public schema of ${records.map((record) => record.name).join(', ')} from ${source}.`);
+console.log(
+  `Wrote the public schema of ${records
+    .map((record) => {
+      return record.name;
+    })
+    .join(', ')} from ${source}.`
+);

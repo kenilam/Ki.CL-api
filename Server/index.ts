@@ -16,11 +16,15 @@ import * as sessions from './sessions.js';
 import * as turnstile from './turnstile.js';
 
 const PORT = Number(process.env.PORT) || 3100;
-const REGISTRY = process.env.REGISTRY ?? (process.env.NODE_ENV === 'development' ? './.registry-local' : undefined);
+const REGISTRY =
+  process.env.REGISTRY ??
+  (process.env.NODE_ENV === 'development' ? './.registry-local' : undefined);
 const CLIENT = appRoot.resolve('Client/dist');
 
 if (!REGISTRY) {
-  throw new Error('REGISTRY is not set: a registry bucket name, or a directory for local work.');
+  throw new Error(
+    'REGISTRY is not set: a registry bucket name, or a directory for local work.'
+  );
 }
 
 const runtime = gateway.create(REGISTRY);
@@ -36,16 +40,24 @@ app.use(
   precompressed(CLIENT),
   express.static(CLIENT, {
     setHeaders(res, path) {
-      res.setHeader('Cache-Control', path.includes('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache');
+      res.setHeader(
+        'Cache-Control',
+        path.includes('/assets/')
+          ? 'public, max-age=31536000, immutable'
+          : 'no-cache'
+      );
     },
-  }),
+  })
 );
 app.get('/client/@mf-types.zip', (_req, res) => {
   res.sendFile(`${CLIENT}/types.zip`);
 });
 
 app.post('/api/session', async (req, res) => {
-  const result = await admission.admit(req.headers.cookie, req.get(turnstile.HEADER) ?? null);
+  const result = await admission.admit(
+    req.headers.cookie,
+    req.get(turnstile.HEADER) ?? null
+  );
 
   if (!result.ok) {
     res
@@ -62,12 +74,18 @@ app.use(passthrough.toCore);
 app.use(runtime.graphqlEndpoint, runtime);
 
 useServer(
-  getGraphQLWSOptions<Record<string, unknown>, Extra>(runtime, (context) => ({
-    req: context.extra.request,
-    socket: context.extra.socket,
-    upgrade: { cookie: context.extra.request.headers.cookie ?? context.connectionParams?.cookie },
-  })),
-  new WebSocketServer({ server, path: runtime.graphqlEndpoint }),
+  getGraphQLWSOptions<Record<string, unknown>, Extra>(runtime, (context) => {
+    return {
+      req: context.extra.request,
+      socket: context.extra.socket,
+      upgrade: {
+        cookie:
+          context.extra.request.headers.cookie ??
+          context.connectionParams?.cookie,
+      },
+    };
+  }),
+  new WebSocketServer({ server, path: runtime.graphqlEndpoint })
 );
 
 await sessions.connect();

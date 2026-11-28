@@ -1,7 +1,9 @@
 export function acceptLanguage(preferred: string): string {
-  const tags = [...new Set([preferred, ...navigator.languages])].filter((tag) => {
-    return tag !== '';
-  });
+  const tags = [...new Set([preferred, ...navigator.languages])].filter(
+    (tag) => {
+      return tag !== '';
+    }
+  );
 
   return tags
     .map((tag, index) => {

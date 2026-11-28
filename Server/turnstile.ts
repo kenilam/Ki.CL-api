@@ -1,4 +1,5 @@
-const SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
+const SITEVERIFY_URL =
+  'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 
 export const HEADER = 'x-turnstile-token';
 
@@ -10,7 +11,11 @@ const MAX_TOKEN_LENGTH = 2048;
 const TIMEOUT_MS = 5000;
 
 /** Codes that mean our setup is wrong, not the visitor. */
-const OUR_FAULT = new Set(['missing-input-secret', 'invalid-input-secret', 'internal-error']);
+const OUR_FAULT = new Set([
+  'missing-input-secret',
+  'invalid-input-secret',
+  'internal-error',
+]);
 
 export type Verdict = 'passed' | 'rejected' | 'unavailable';
 
@@ -25,11 +30,16 @@ interface Siteverify {
 function hostnames(): string[] {
   return (process.env.TURNSTILE_HOSTNAMES ?? '')
     .split(',')
-    .map((host) => host.trim().toLowerCase())
+    .map((host) => {
+      return host.trim().toLowerCase();
+    })
     .filter(Boolean);
 }
 
-async function siteverify(secret: string, token: string): Promise<{ verdict: Verdict; codes: string[] }> {
+async function siteverify(
+  secret: string,
+  token: string
+): Promise<{ verdict: Verdict; codes: string[] }> {
   try {
     const response = await fetch(SITEVERIFY_URL, {
       method: 'POST',
@@ -45,7 +55,14 @@ async function siteverify(secret: string, token: string): Promise<{ verdict: Ver
     const codes = payload['error-codes'] ?? [];
 
     if (!payload.success) {
-      return { verdict: codes.some((code) => OUR_FAULT.has(code)) ? 'unavailable' : 'rejected', codes };
+      return {
+        verdict: codes.some((code) => {
+          return OUR_FAULT.has(code);
+        })
+          ? 'unavailable'
+          : 'rejected',
+        codes,
+      };
     }
 
     /* Cloudflare's test secrets answer with no action and `example.com` as the hostname. */
@@ -59,13 +76,19 @@ async function siteverify(secret: string, token: string): Promise<{ verdict: Ver
 
     const allowed = hostnames();
 
-    if (allowed.length && !allowed.includes(payload.hostname?.toLowerCase() ?? '')) {
+    if (
+      allowed.length &&
+      !allowed.includes(payload.hostname?.toLowerCase() ?? '')
+    ) {
       return { verdict: 'rejected', codes: ['hostname-mismatch'] };
     }
 
     return { verdict: 'passed', codes };
   } catch (error) {
-    return { verdict: 'unavailable', codes: [error instanceof Error ? error.name : 'fetch-failed'] };
+    return {
+      verdict: 'unavailable',
+      codes: [error instanceof Error ? error.name : 'fetch-failed'],
+    };
   }
 }
 
@@ -89,7 +112,9 @@ export async function passes(token: string | null): Promise<boolean> {
   const { verdict, codes } = await siteverify(secret, token);
 
   if (verdict === 'unavailable') {
-    console.warn(`[Turnstile] unavailable, letting the visitor through: ${codes.join(',')}`);
+    console.warn(
+      `[Turnstile] unavailable, letting the visitor through: ${codes.join(',')}`
+    );
   }
 
   return verdict !== 'rejected';

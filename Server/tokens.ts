@@ -1,19 +1,31 @@
 import { createPrivateKey, createPublicKey, type KeyObject } from 'node:crypto';
-import { calculateJwkThumbprint, errors, exportJWK, jwtVerify, SignJWT } from 'jose';
+import {
+  calculateJwkThumbprint,
+  errors,
+  exportJWK,
+  jwtVerify,
+  SignJWT,
+} from 'jose';
 
 const ALGORITHM = 'EdDSA';
 const TYPE = 'at+jwt';
 
 export type Check = { sub: string } | 'missing' | 'expired' | 'invalid';
 
-let keys: Promise<{ privateKey: KeyObject; publicKey: KeyObject; kid: string }> | undefined;
+let keys:
+  | Promise<{ privateKey: KeyObject; publicKey: KeyObject; kid: string }>
+  | undefined;
 
 function load() {
   keys ??= (async () => {
     const privateKey = createPrivateKey(process.env.JWT_SIGNING_KEY!);
     const publicKey = createPublicKey(privateKey);
 
-    return { privateKey, publicKey, kid: await calculateJwkThumbprint(await exportJWK(publicKey)) };
+    return {
+      privateKey,
+      publicKey,
+      kid: await calculateJwkThumbprint(await exportJWK(publicKey)),
+    };
   })();
 
   return keys;

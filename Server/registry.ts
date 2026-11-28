@@ -14,24 +14,40 @@ export interface ServiceRecord {
 
 const FOLDER = 'services/';
 
-const isDirectory = (registry: string) => registry.startsWith('.') || registry.startsWith('/');
+const isDirectory = (registry: string) => {
+  return registry.startsWith('.') || registry.startsWith('/');
+};
 
 async function fromBucket(bucket: string): Promise<ServiceRecord[]> {
-  const [files] = await new Storage().bucket(bucket).getFiles({ prefix: FOLDER });
+  const [files] = await new Storage()
+    .bucket(bucket)
+    .getFiles({ prefix: FOLDER });
 
   return Promise.all(
     files
-      .filter((file) => file.name.endsWith('.json'))
-      .map(async (file) => JSON.parse((await file.download())[0].toString('utf8')) as ServiceRecord),
+      .filter((file) => {
+        return file.name.endsWith('.json');
+      })
+      .map(async (file) => {
+        return JSON.parse(
+          (await file.download())[0].toString('utf8')
+        ) as ServiceRecord;
+      })
   );
 }
 
 async function fromDirectory(directory: string): Promise<ServiceRecord[]> {
   const folder = path.join(directory, FOLDER);
-  const names = (await readdir(folder)).filter((name) => name.endsWith('.json'));
+  const names = (await readdir(folder)).filter((name) => {
+    return name.endsWith('.json');
+  });
 
   return Promise.all(
-    names.map(async (name) => JSON.parse(await readFile(path.join(folder, name), 'utf8')) as ServiceRecord),
+    names.map(async (name) => {
+      return JSON.parse(
+        await readFile(path.join(folder, name), 'utf8')
+      ) as ServiceRecord;
+    })
   );
 }
 
@@ -41,11 +57,23 @@ export function read(registry: string): Promise<ServiceRecord[]> {
 
 export function compose(records: ServiceRecord[]) {
   const result = composeServices(
-    records.map((record) => ({ name: record.name, url: record.url, typeDefs: parse(record.sdl) })),
+    records.map((record) => {
+      return {
+        name: record.name,
+        url: record.url,
+        typeDefs: parse(record.sdl),
+      };
+    })
   );
 
   if (result.errors) {
-    throw new Error(`Composition failed:\n${result.errors.map((error) => `- ${error.message}`).join('\n')}`);
+    throw new Error(
+      `Composition failed:\n${result.errors
+        .map((error) => {
+          return `- ${error.message}`;
+        })
+        .join('\n')}`
+    );
   }
 
   return result;

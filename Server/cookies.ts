@@ -33,7 +33,9 @@ export function refreshTokenExpiry(now = new Date()): Date {
   return midnight;
 }
 
-export function parse(header: string | null | undefined): Partial<TokenSet> & Record<string, string> {
+export function parse(
+  header: string | null | undefined
+): Partial<TokenSet> & Record<string, string> {
   const cookies: Record<string, string> = {};
 
   for (const part of header?.split(';') ?? []) {
@@ -50,7 +52,9 @@ export function parse(header: string | null | undefined): Partial<TokenSet> & Re
 
 export function header(cookies: Record<string, string>): string {
   return Object.entries(cookies)
-    .map(([name, value]) => `${name}=${encodeURIComponent(value)}`)
+    .map(([name, value]) => {
+      return `${name}=${encodeURIComponent(value)}`;
+    })
     .join('; ');
 }
 
@@ -69,9 +73,15 @@ function attributes(name: Name, expires: Date): string {
 function expiry(name: Name, value: string): Date {
   const now = new Date();
   const expiries: Record<Name, () => Date> = {
-    access_token: () => new Date((decodeJwt(value).exp ?? 0) * 1000),
-    refresh_token: () => refreshTokenExpiry(now),
-    aud: () => new Date(now.getTime() + AUD_MS),
+    access_token: () => {
+      return new Date((decodeJwt(value).exp ?? 0) * 1000);
+    },
+    refresh_token: () => {
+      return refreshTokenExpiry(now);
+    },
+    aud: () => {
+      return new Date(now.getTime() + AUD_MS);
+    },
   };
 
   return expiries[name]();
@@ -82,9 +92,13 @@ export function line(name: Name, value: string): string {
 }
 
 export function set(tokens: TokenSet): string[] {
-  return NAMES.map((name) => line(name, tokens[name]));
+  return NAMES.map((name) => {
+    return line(name, tokens[name]);
+  });
 }
 
 export function clear(): string[] {
-  return NAMES.map((name) => `${name}=; ${attributes(name, new Date(0))}`);
+  return NAMES.map((name) => {
+    return `${name}=; ${attributes(name, new Date(0))}`;
+  });
 }
