@@ -14,7 +14,7 @@ import { from, mergeMap, of, throwError } from 'rxjs';
 import * as language from 'api/language';
 import * as renewal from 'api/renewal';
 import { createSocketClient } from 'api/socket';
-import { toWsUri } from 'api/wsUri';
+import { toWsUri } from 'api/ws-uri';
 
 const RENEWALS: Record<string, (uri: string) => Promise<boolean>> = {
   EXPIRED: (uri) => {

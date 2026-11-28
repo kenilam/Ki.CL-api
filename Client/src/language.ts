@@ -1,7 +1,7 @@
 import type { ApolloClient } from '@apollo/client';
 import { SetContextLink } from '@apollo/client/link/context';
 
-import { acceptLanguage } from 'api/acceptLanguage';
+import { acceptLanguage } from 'api/accept-language';
 
 // The language the cached answers were asked in; unset while nothing is cached.
 let asked: string | undefined;
