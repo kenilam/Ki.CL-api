@@ -10,7 +10,6 @@ A Yarn 4 workspace repo with three workspaces: `Server` (the gateway), `Codegen`
 
 ```bash
 make run              # codegen + build Client + start the gateway (tsx watch)
-make registry.local   # write a local registry record for a local core on port 3110 (run core with PORT=3110 make run)
 make schema           # write Codegen/schema.graphql from the production registry (REGISTRY=ki-cl-registry-dev for dev)
 yarn codegen          # regenerate Client/src/operations.graphql and Client/src/generated from Codegen/schema.graphql
 yarn build            # codegen + tsc --noEmit
@@ -21,7 +20,7 @@ yarn lint             # oxlint
 
 Ki.CL-api is the gateway in front of the site's GraphQL services, and it serves the `api` federation remote, the browser client, at `/client`. It runs no resolvers, and it does every check, so the services check nothing. The services own their schemas and data; [Ki.CL-core](https://github.com/kenilam/Ki.CL-core) holds everything that hasn't moved into a service of its own.
 
-- `Server/gateway.ts` runs Hive Gateway at `/api`, over HTTP and WebSocket. Every 30 seconds it reads the service records from the registry (`REGISTRY`: a bucket name, or a directory locally) and composes them with `@theguild/federation-composition` (`Server/registry.ts`). A record that won't parse or compose is logged, and the last good supergraph stays in place. A service never needs a gateway release.
+- `Server/gateway.ts` runs Hive Gateway at `/api`, over HTTP and WebSocket. Every 30 seconds it reads the service records from the registry (`REGISTRY`: a bucket name, or a directory locally, `.registry-local`, where each service writes its own record with `make registry.local DIR=../Ki.CL-api/.registry-local`) and composes them with `@theguild/federation-composition` (`Server/registry.ts`). A record that won't parse or compose is logged, and the last good supergraph stays in place. A service never needs a gateway release.
 - The visitor's `cookie`, `accept-language`, `origin` and `authorization` go to every service, with any cookies the gateway issued for the request in place of the old ones. `content-language` comes back from Ki.CL-i18n, the service that answers with the site's words.
 - Subscriptions reach a service over WebSocket with the visitor's cookie in `connectionParams`, which is one upstream socket per visitor.
 - Every HTTP request first passes `Server/admission.ts`, in an `onParams` hook, unless every root field it asks for is in `WHITE_LIST_OPERATION` (`i18nTranslations`, which the host loads before its first page):

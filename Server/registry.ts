@@ -8,7 +8,6 @@ export interface ServiceRecord {
   name: string;
   url: string;
   sdl: string;
-  mount?: string;
   jwks?: string;
 }
 
