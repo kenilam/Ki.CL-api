@@ -5,7 +5,7 @@
  * first.
  *
  * Run:
- *   npx tsx Server/Scripts/schema.ts <registry>
+ *   npx tsx Server/scripts/schema.ts <registry>
  *
  * registry: a bucket name, or a directory for local work.
  */

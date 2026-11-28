@@ -10,7 +10,7 @@ import * as admission from './admission.js';
 import * as cookies from './cookies.js';
 import * as gateway from './gateway.js';
 import * as invoker from './invoker.js';
-import { precompressed } from './Middleware/precompressed.js';
+import { precompressed } from './middleware/precompressed.js';
 import * as passthrough from './passthrough.js';
 import * as sessions from './sessions.js';
 import * as turnstile from './turnstile.js';

@@ -55,7 +55,7 @@ REGISTRY ?= ki-cl-registry
 schema:
 	@rm -rf .registry && mkdir -p .registry/services
 	@gcloud storage cp -q "gs://$(REGISTRY)/services/*.json" .registry/services/
-	npx tsx Server/Scripts/schema.ts ./.registry
+	npx tsx Server/scripts/schema.ts ./.registry
 
 CORE ?= ../Ki.CL-core
 
@@ -63,5 +63,5 @@ CORE ?= ../Ki.CL-core
 # `PORT=3110 make run`, then this, then `make run` here.
 registry.local:
 	@mkdir -p .registry-local/services
-	@cd $(CORE) && npx tsx Server/Scripts/registry.ts record http://localhost:3110/api > $(CURDIR)/.registry-local/services/core.json
+	@cd $(CORE) && npx tsx Server/scripts/registry.ts record http://localhost:3110/api > $(CURDIR)/.registry-local/services/core.json
 	@echo "wrote .registry-local/services/core.json"

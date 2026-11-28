@@ -3,7 +3,7 @@
  * Uses buildOperationNodeForField to generate full operations for each
  * query / mutation / subscription. Prefixes all operation names with kicl_
  *
- * Run: npx tsx Codegen/generateOperations.ts
+ * Run: npx tsx Codegen/generate-operations.ts
  */
 import { buildSchema, OperationTypeNode, print } from 'graphql';
 import { buildOperationNodeForField } from '@graphql-tools/utils';
