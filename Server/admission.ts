@@ -121,8 +121,11 @@ export async function admit({
     return { ok: true, cookie: cookie ?? '', setCookies: [], issued: false };
   }
 
+  // A signed-in visitor whose session ended is told so, rather than quietly given an anonymous one.
   if (!incoming.refresh_token) {
-    return issue({ incoming, turnstileToken });
+    return incoming.aud === 'user'
+      ? UNAUTHORIZED
+      : issue({ incoming, turnstileToken });
   }
 
   const kind = await sessions.kind({ refresh_token: incoming.refresh_token });
