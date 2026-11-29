@@ -5,6 +5,7 @@ import {
 import {
   getOperationAST,
   GraphQLError,
+  Kind,
   type ExecutionArgs,
   type ExecutionResult,
 } from 'graphql';
@@ -21,6 +22,7 @@ const INVOKER = [
   ['x-serverless-authorization', '{context.invoker.authorization}'],
 ] as [string, string][];
 const OPERATION_PREFIX = 'kicl_';
+const INTROSPECTION = process.env.GRAPHQL_INTROSPECTION === 'true';
 
 type Authorization = cookies.TokenSet | { revoke: true };
 
@@ -58,10 +60,22 @@ function cookieOf(request: Request | undefined): string | null | undefined {
     : undefined;
 }
 
-function unnamed(args: ExecutionArgs): ExecutionResult | null {
-  const name = getOperationAST(args.document, args.operationName)?.name?.value;
+function introspects(operation: ReturnType<typeof getOperationAST>): boolean {
+  return (
+    INTROSPECTION &&
+    !!operation?.selectionSet.selections.every((selection) => {
+      return (
+        selection.kind === Kind.FIELD && selection.name.value.startsWith('__')
+      );
+    })
+  );
+}
 
-  return name?.startsWith(OPERATION_PREFIX)
+function unnamed(args: ExecutionArgs): ExecutionResult | null {
+  const operation = getOperationAST(args.document, args.operationName);
+
+  return operation?.name?.value.startsWith(OPERATION_PREFIX) ||
+    introspects(operation)
     ? null
     : {
         errors: [
@@ -82,7 +96,12 @@ export function create(source: string) {
   return createGatewayRuntime({
     graphqlEndpoint: '/api',
     landingPage: false,
-    graphiql: false,
+    graphiql: INTROSPECTION,
+    disableIntrospection: {
+      disableIf: () => {
+        return !INTROSPECTION;
+      },
+    },
     pollingInterval: 30_000,
     supergraph: async () => {
       const records = await registry.read(source);
