@@ -13,7 +13,7 @@
 import { writeFileSync } from 'node:fs';
 import appRoot from 'app-root-path';
 
-import * as registry from 'server/registry.js';
+import * as registry from '@/Server/registry.js';
 
 const [source] = process.argv.slice(2);
 
