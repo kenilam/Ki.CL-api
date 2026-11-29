@@ -310,145 +310,6 @@ query kicl_passwordChangeLink($passwordChangeLink: PasswordChangeConfirmInput!) 
   passwordChangeLink(passwordChangeLink: $passwordChangeLink)
 }
 
-query kicl_swatch($id: ID!) {
-  swatch(id: $id) {
-    id
-    source
-    status
-    stage
-    hex
-    name
-    tone {
-      root
-      mode
-      timbre
-      brightness
-      movement
-      density
-    }
-    still
-    video
-    audio
-    failure
-    mine
-    createdAt
-    updatedAt
-  }
-}
-
-query kicl_swatchList {
-  swatchList {
-    id
-    source
-    status
-    stage
-    hex
-    name
-    tone {
-      root
-      mode
-      timbre
-      brightness
-      movement
-      density
-    }
-    still
-    video
-    audio
-    failure
-    mine
-    createdAt
-    updatedAt
-  }
-}
-
-query kicl_swatches {
-  swatches {
-    id
-    source
-    status
-    stage
-    hex
-    name
-    tone {
-      root
-      mode
-      timbre
-      brightness
-      movement
-      density
-    }
-    still
-    video
-    audio
-    failure
-    mine
-    createdAt
-    updatedAt
-  }
-}
-
-query kicl_swatchPicks {
-  swatchPicks {
-    id
-    source
-    status
-    stage
-    hex
-    name
-    tone {
-      root
-      mode
-      timbre
-      brightness
-      movement
-      density
-    }
-    still
-    video
-    audio
-    failure
-    mine
-    createdAt
-    updatedAt
-  }
-}
-
-query kicl_swatchExamples {
-  swatchExamples {
-    id
-    source
-    status
-    stage
-    hex
-    name
-    tone {
-      root
-      mode
-      timbre
-      brightness
-      movement
-      density
-    }
-    still
-    video
-    audio
-    failure
-    mine
-    createdAt
-    updatedAt
-  }
-}
-
-query kicl_swatchAllowance {
-  swatchAllowance {
-    remaining
-    limit
-    nextAllowedAt
-    busy
-  }
-}
-
 query kicl_taxonSearch($query: String!, $limit: Int = 10) {
   taxonSearch(query: $query, limit: $limit) {
     nodeId
@@ -1157,37 +1018,6 @@ query kicl_treeOfLifeSubtrees($ottIds: [Int!], $nodeIds: [String!], $heightLimit
   }
 }
 
-query kicl_i18nTranslations($namespaces: [String!]!) {
-  i18nTranslations(namespaces: $namespaces) {
-    id
-    namespace
-    field
-    value
-  }
-}
-
-query kicl_notifications {
-  notifications {
-    id
-    source
-    path
-    level
-    running
-    namespace
-    title {
-      key
-      values
-    }
-    message {
-      key
-      values
-    }
-    dismissedAt
-    createdAt
-    updatedAt
-  }
-}
-
 mutation kicl_activate($activate: ActivateInput!) {
   activate(activate: $activate)
 }
@@ -1442,68 +1272,8 @@ mutation kicl_socialSignIn($socialSignIn: SocialSignInInput!) {
   socialSignIn(socialSignIn: $socialSignIn)
 }
 
-mutation kicl_swatchUpload($file: SwatchFile!) {
-  swatchUpload(file: $file) {
-    id
-    source
-    status
-    stage
-    hex
-    name
-    tone {
-      root
-      mode
-      timbre
-      brightness
-      movement
-      density
-    }
-    still
-    video
-    audio
-    failure
-    mine
-    createdAt
-    updatedAt
-  }
-}
-
-mutation kicl_swatchPick($hex: String!) {
-  swatchPick(hex: $hex) {
-    id
-    source
-    status
-    stage
-    hex
-    name
-    tone {
-      root
-      mode
-      timbre
-      brightness
-      movement
-      density
-    }
-    still
-    video
-    audio
-    failure
-    mine
-    createdAt
-    updatedAt
-  }
-}
-
 mutation kicl_updateMe($updateMe: UpdateMeInput!) {
   updateMe(updateMe: $updateMe)
-}
-
-mutation kicl_notificationsDismiss($ids: [ID!]!) {
-  notificationsDismiss(ids: $ids)
-}
-
-mutation kicl_notificationsDemo {
-  notificationsDemo
 }
 
 subscription kicl_imageAgentThreadUpdated($id: ID!) {
@@ -1589,32 +1359,6 @@ subscription kicl_passwordChangeUpdated($id: ID!) {
   }
 }
 
-subscription kicl_swatchUpdated($id: ID!) {
-  swatchUpdated(id: $id) {
-    id
-    source
-    status
-    stage
-    hex
-    name
-    tone {
-      root
-      mode
-      timbre
-      brightness
-      movement
-      density
-    }
-    still
-    video
-    audio
-    failure
-    mine
-    createdAt
-    updatedAt
-  }
-}
-
 subscription kicl_taxonVisualUpdated($ottId: Int!) {
   taxonVisualUpdated(ottId: $ottId) {
     status
@@ -1628,36 +1372,5 @@ subscription kicl_taxonVisualUpdated($ottId: Int!) {
       pass
     }
     exhaustion
-  }
-}
-
-subscription kicl_i18nAcceptLanguagesUpdated {
-  i18nAcceptLanguagesUpdated {
-    id
-    acceptLanguage
-    complete
-    translating
-  }
-}
-
-subscription kicl_notificationsUpdated {
-  notificationsUpdated {
-    id
-    source
-    path
-    level
-    running
-    namespace
-    title {
-      key
-      values
-    }
-    message {
-      key
-      values
-    }
-    dismissedAt
-    createdAt
-    updatedAt
   }
 }

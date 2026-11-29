@@ -7,7 +7,6 @@ const SCALAR_MAP_CLIENT = {
   UUID: '../scalars#UUID',
   URL: '../scalars#URL',
   NonEmptyString: '../scalars#NonEmptyString',
-  AcceptLanguage: 'string',
   JSONObject: 'Record<string, string | number>',
 };
 

@@ -1,8 +1,9 @@
 import { readdir, readFile } from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { Storage } from '@google-cloud/storage';
 import { composeServices } from '@theguild/federation-composition';
-import { parse } from 'graphql';
+import { Kind, parse } from 'graphql';
 
 export interface ServiceRecord {
   name: string;
@@ -13,8 +14,11 @@ export interface ServiceRecord {
 
 const FOLDER = 'services/';
 
+const ROOTS = ['Query', 'Mutation', 'Subscription'];
+
+// Locally the registry is a folder outside every repo, the twin of the bucket, such as ~/.kicl/registry.
 const isDirectory = (registry: string) => {
-  return registry.startsWith('.') || registry.startsWith('/');
+  return /^[./~]/.test(registry);
 };
 
 async function fromBucket(bucket: string): Promise<ServiceRecord[]> {
@@ -36,7 +40,7 @@ async function fromBucket(bucket: string): Promise<ServiceRecord[]> {
 }
 
 async function fromDirectory(directory: string): Promise<ServiceRecord[]> {
-  const folder = path.join(directory, FOLDER);
+  const folder = path.join(directory.replace(/^~(?=\/)/, os.homedir()), FOLDER);
   const names = (await readdir(folder)).filter((name) => {
     return name.endsWith('.json');
   });
@@ -76,4 +80,28 @@ export function compose(records: ServiceRecord[]) {
   }
 
   return result;
+}
+
+/** The root fields their services mark `@sessionless`, which run before a visitor has a session. */
+export function sessionless(supergraphSdl: string): Set<string> {
+  return new Set(
+    parse(supergraphSdl).definitions.flatMap((definition) => {
+      if (
+        definition.kind !== Kind.OBJECT_TYPE_DEFINITION ||
+        !ROOTS.includes(definition.name.value)
+      ) {
+        return [];
+      }
+
+      return (definition.fields ?? [])
+        .filter((field) => {
+          return field.directives?.some((directive) => {
+            return directive.name.value === 'sessionless';
+          });
+        })
+        .map((field) => {
+          return field.name.value;
+        });
+    })
+  );
 }

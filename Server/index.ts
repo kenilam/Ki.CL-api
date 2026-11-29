@@ -18,7 +18,7 @@ import * as turnstile from './turnstile.js';
 const PORT = Number(process.env.PORT) || 3100;
 const REGISTRY =
   process.env.REGISTRY ??
-  (process.env.NODE_ENV === 'development' ? './.registry-local' : undefined);
+  (process.env.NODE_ENV === 'development' ? '~/.kicl/registry' : undefined);
 const CLIENT = appRoot.resolve('Client/dist');
 
 if (!REGISTRY) {

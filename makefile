@@ -49,8 +49,8 @@ start:
 
 REGISTRY ?= ki-cl-registry
 
-# Writes Codegen/schema.graphql, the gateway's public schema, from the services
-# published to REGISTRY (production by default). Run it, then `make codegen`,
+# Writes Codegen/schema.graphql, the public schema of the services this client
+# covers, from their records in REGISTRY (production by default). Run it, then `make codegen`,
 # when a service publishes a field the client needs.
 schema:
 	@rm -rf .registry && mkdir -p .registry/services
