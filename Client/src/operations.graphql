@@ -261,22 +261,6 @@ query kicl_kineticLightReading($id: ID!) {
   }
 }
 
-query kicl_me {
-  me {
-    userGUID
-    email
-    firstName
-    lastName
-    avatar
-    active
-    aud
-    portfolios {
-      portfolioGUID
-      path
-    }
-  }
-}
-
 query kicl_mentorship {
   mentorship {
     reviews {
@@ -298,16 +282,11 @@ query kicl_mentorship {
   }
 }
 
-query kicl_passwordChange {
-  passwordChange {
-    id
-    status
-    expiresAt
+query kicl_portfolios {
+  portfolios {
+    portfolioGUID
+    path
   }
-}
-
-query kicl_passwordChangeLink($passwordChangeLink: PasswordChangeConfirmInput!) {
-  passwordChangeLink(passwordChangeLink: $passwordChangeLink)
 }
 
 query kicl_taxonSearch($query: String!, $limit: Int = 10) {
@@ -1018,16 +997,32 @@ query kicl_treeOfLifeSubtrees($ottIds: [Int!], $nodeIds: [String!], $heightLimit
   }
 }
 
-mutation kicl_activate($activate: ActivateInput!) {
-  activate(activate: $activate)
+query kicl_identityMe {
+  identityMe {
+    userGUID
+    email
+    firstName
+    lastName
+    avatar
+    active
+    aud
+  }
+}
+
+query kicl_identityPasswordChange {
+  identityPasswordChange {
+    id
+    status
+    expiresAt
+  }
+}
+
+query kicl_identityPasswordChangeLink($passwordChangeLink: PasswordChangeConfirmInput!) {
+  identityPasswordChangeLink(passwordChangeLink: $passwordChangeLink)
 }
 
 mutation kicl_contact($contact: ContactInput!) {
   contact(contact: $contact)
-}
-
-mutation kicl_deleteMe($deleteMe: DeleteMeInput!) {
-  deleteMe(deleteMe: $deleteMe)
 }
 
 mutation kicl_imageAgentSend($threadId: ID, $text: String!) {
@@ -1236,44 +1231,52 @@ mutation kicl_kineticLightArrange($id: ID!, $outline: KineticLightOutline!) {
   }
 }
 
-mutation kicl_passwordChangeRequest($passwordChangeRequest: PasswordChangeRequestInput!) {
-  passwordChangeRequest(passwordChangeRequest: $passwordChangeRequest) {
+mutation kicl_identityActivate($activate: ActivateInput!) {
+  identityActivate(activate: $activate)
+}
+
+mutation kicl_identityDeleteMe($deleteMe: DeleteMeInput!) {
+  identityDeleteMe(deleteMe: $deleteMe)
+}
+
+mutation kicl_identityPasswordChangeRequest($passwordChangeRequest: PasswordChangeRequestInput!) {
+  identityPasswordChangeRequest(passwordChangeRequest: $passwordChangeRequest) {
     id
     status
     expiresAt
   }
 }
 
-mutation kicl_passwordChangeConfirm($passwordChangeConfirm: PasswordChangeConfirmInput!) {
-  passwordChangeConfirm(passwordChangeConfirm: $passwordChangeConfirm)
+mutation kicl_identityPasswordChangeConfirm($passwordChangeConfirm: PasswordChangeConfirmInput!) {
+  identityPasswordChangeConfirm(passwordChangeConfirm: $passwordChangeConfirm)
 }
 
-mutation kicl_passwordChangeComplete($passwordChangeComplete: PasswordChangeCompleteInput!) {
-  passwordChangeComplete(passwordChangeComplete: $passwordChangeComplete)
+mutation kicl_identityPasswordChangeComplete($passwordChangeComplete: PasswordChangeCompleteInput!) {
+  identityPasswordChangeComplete(passwordChangeComplete: $passwordChangeComplete)
 }
 
-mutation kicl_refreshToken {
-  refreshToken
+mutation kicl_identityRefreshToken {
+  identityRefreshToken
 }
 
-mutation kicl_register($register: RegisterInput!) {
-  register(register: $register)
+mutation kicl_identityRegister($register: RegisterInput!) {
+  identityRegister(register: $register)
 }
 
-mutation kicl_signIn($signIn: SignInInput!) {
-  signIn(signIn: $signIn)
+mutation kicl_identitySignIn($signIn: SignInInput!) {
+  identitySignIn(signIn: $signIn)
 }
 
-mutation kicl_signOut {
-  signOut
+mutation kicl_identitySignOut {
+  identitySignOut
 }
 
-mutation kicl_socialSignIn($socialSignIn: SocialSignInInput!) {
-  socialSignIn(socialSignIn: $socialSignIn)
+mutation kicl_identitySocialSignIn($socialSignIn: SocialSignInInput!) {
+  identitySocialSignIn(socialSignIn: $socialSignIn)
 }
 
-mutation kicl_updateMe($updateMe: UpdateMeInput!) {
-  updateMe(updateMe: $updateMe)
+mutation kicl_identityUpdateMe($updateMe: UpdateMeInput!) {
+  identityUpdateMe(updateMe: $updateMe)
 }
 
 subscription kicl_imageAgentThreadUpdated($id: ID!) {
@@ -1351,14 +1354,6 @@ subscription kicl_kineticLightReadingUpdated {
   }
 }
 
-subscription kicl_passwordChangeUpdated($id: ID!) {
-  passwordChangeUpdated(id: $id) {
-    id
-    status
-    expiresAt
-  }
-}
-
 subscription kicl_taxonVisualUpdated($ottId: Int!) {
   taxonVisualUpdated(ottId: $ottId) {
     status
@@ -1372,5 +1367,13 @@ subscription kicl_taxonVisualUpdated($ottId: Int!) {
       pass
     }
     exhaustion
+  }
+}
+
+subscription kicl_identityPasswordChangeUpdated($id: ID!) {
+  identityPasswordChangeUpdated(id: $id) {
+    id
+    status
+    expiresAt
   }
 }
