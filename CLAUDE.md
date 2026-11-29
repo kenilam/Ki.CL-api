@@ -20,10 +20,10 @@ yarn lint             # oxlint
 
 Ki.CL-api is the gateway in front of the site's GraphQL services, and it serves the `api` federation remote, the browser client, at `/client`. It runs no resolvers, and it does every check, so the services check nothing. The services own their schemas and data; [Ki.CL-core](https://github.com/kenilam/Ki.CL-core) holds everything that hasn't moved into a service of its own.
 
-- `Server/gateway.ts` runs Hive Gateway at `/api`, over HTTP and WebSocket. Every 30 seconds it reads the service records from the registry (`REGISTRY`: a bucket name, or a directory locally, `.registry-local`, where each service writes its own record with `make registry.local DIR=../Ki.CL-api/.registry-local`) and composes them with `@theguild/federation-composition` (`Server/registry.ts`). A record that won't parse or compose is logged, and the last good supergraph stays in place. A service never needs a gateway release.
-- The visitor's `cookie`, `accept-language`, `origin` and `authorization` go to every service, with any cookies the gateway issued for the request in place of the old ones. `content-language` comes back from Ki.CL-i18n, the service that answers with the site's words.
+- `Server/gateway.ts` runs Hive Gateway at `/api`, over HTTP and WebSocket. Every 30 seconds it reads the service records from the registry (`REGISTRY`: a bucket name, or locally a folder outside every repo, `~/.kicl/registry` by default, where each service writes its own record with `make registry.local`) and composes them with `@theguild/federation-composition` (`Server/registry.ts`). A record that won't parse or compose is logged, and the last good supergraph stays in place. A service never needs a gateway release.
+- The visitor's `cookie`, `accept-language`, `origin` and `authorization` go to every service, with any cookies the gateway issued for the request in place of the old ones. `content-language` comes back from every service that answered in a language, each language once, in order.
 - Subscriptions reach a service over WebSocket with the visitor's cookie in `connectionParams`, which is one upstream socket per visitor.
-- Every HTTP request first passes `Server/admission.ts`, in an `onParams` hook, unless every root field it asks for is in `WHITE_LIST_OPERATION` (`i18nTranslations`, which the host loads before its first page):
+- Every HTTP request first passes `Server/admission.ts`, in an `onParams` hook, unless every root field it asks for is marked `@sessionless` by its service, such as the words the host loads before its first page. The gateway reads the marks from the supergraph, so it holds no list of its own:
   - A visitor with no live refresh token gets a new anonymous token set after a Turnstile check (`Server/turnstile.ts`), stored in `sessions` (`Server/sessions.ts`) and sent on to the service in the cookie. Without a pass the answer is `CAPTCHA_REQUIRED`. Turnstile is checked only here, because Cloudflare accepts each token once.
   - When the refresh token is gone and the readable `aud` cookie says `user`, the answer is `UNAUTHORIZED` and the cookies are removed. `aud` lasts 400 days for this reason.
   - An access token with a bad signature gets `UNAUTHORIZED` and removes the cookies.
@@ -40,7 +40,7 @@ Ki.CL-api is the gateway in front of the site's GraphQL services, and it serves 
 
 `Client/` is `@ki-cl/client`, a React 19 and Apollo Client package built with Vite and exposed through Module Federation. `./client` exports `Provider`, `getClient`, the typed documents and Apollo's hooks.
 
-The documents are generated from `Codegen/schema.graphql`, the gateway's public schema, which is committed so CI can build without the registry. When a service publishes a field the client needs, the service releases first, then `make schema` and `yarn codegen` here, then the host.
+The documents are generated from `Codegen/schema.graphql`, the public schema of the services the host calls through this client (`SERVICES` in `Server/scripts/schema.ts`, core for now), which is committed so CI can build without the registry. Every other service's remote brings its own documents, so its fields stay out of this client. When a service publishes a field the client needs, the service releases first, then `make schema` and `yarn codegen` here, then the host.
 
 ## Omr
 

@@ -1,8 +1,9 @@
 /**
- * Writes the gateway's public schema, composed from every service in the
- * registry, to Codegen/schema.graphql. The client's documents are generated
- * from it, so a field the client needs has to be published by its service
- * first.
+ * Writes the public schema of the services the host calls through this
+ * client to Codegen/schema.graphql, and the client's documents are generated
+ * from it. Every other service brings its own documents in its own remote, so
+ * its fields stay out of this client. A field the client needs has to be
+ * published by its service first.
  *
  * Run:
  *   npx tsx Server/scripts/schema.ts <registry>
@@ -20,7 +21,11 @@ if (!source) {
   throw new Error('Usage: schema.ts <registry>');
 }
 
-const records = await registry.read(source);
+const SERVICES = ['core'];
+
+const records = (await registry.read(source)).filter(({ name }) => {
+  return SERVICES.includes(name);
+});
 const { publicSdl } = registry.compose(records);
 
 writeFileSync(appRoot.resolve('Codegen/schema.graphql'), `${publicSdl}\n`);

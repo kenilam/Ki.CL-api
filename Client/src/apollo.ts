@@ -99,15 +99,6 @@ function createClient(uri: string, wsUri: string): ApolloClient {
     link: renewalLink(uri, socket).concat(transport),
     cache: new InMemoryCache({
       typePolicies: {
-        Query: {
-          fields: {
-            swatch: {
-              read: (_, { args, toReference }) => {
-                return toReference({ __typename: 'Swatch', id: args?.id });
-              },
-            },
-          },
-        },
         TreeOfLifeNode: {
           keyFields: ['nodeId'],
         },

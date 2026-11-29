@@ -32,21 +32,21 @@ const UNAUTHORIZED: Refusal = {
   clear: true,
 };
 
-/** Root fields that run without a session, such as `translations`, which the host loads before its first page. */
-const WHITE_LIST = new Set(
-  (process.env.WHITE_LIST_OPERATION ?? '')
-    .split(',')
-    .map((field) => {
-      return field.trim();
-    })
-    .filter(Boolean)
-);
-
-export function whiteListed(
-  query: string | undefined,
-  operationName: string | undefined
-): boolean {
-  if (!query || !WHITE_LIST.size) {
+/**
+ * Whether every root field the request asks for runs without a session. Their
+ * services mark them `@sessionless`, such as the words the host loads before
+ * its first page.
+ */
+export function sessionless({
+  fields: marked,
+  operationName,
+  query,
+}: {
+  fields: Set<string>;
+  operationName?: string | null;
+  query?: string | null;
+}): boolean {
+  if (!query || !marked.size) {
     return false;
   }
 
@@ -67,7 +67,7 @@ export function whiteListed(
     return (
       fields.length > 0 &&
       fields.every((field) => {
-        return WHITE_LIST.has(field);
+        return marked.has(field);
       })
     );
   } catch {

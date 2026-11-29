@@ -25,6 +25,7 @@ const OPERATION_PREFIX = 'kicl_';
 type Authorization = cookies.TokenSet | { revoke: true };
 
 let services: registry.ServiceRecord[] = [];
+let sessionless = new Set<string>();
 
 export function serviceUrl(name: string): string | undefined {
   return services.find((service) => {
@@ -86,6 +87,7 @@ export function create(source: string) {
       const { supergraphSdl } = registry.compose(records);
 
       services = records;
+      sessionless = registry.sessionless(supergraphSdl);
 
       return supergraphSdl;
     },
@@ -150,15 +152,11 @@ export function create(source: string) {
           cookie: cookieOf(request) ?? undefined,
         };
       },
-      fromSubgraphsToClient: ({ response, subgraphName }) => {
+      fromSubgraphsToClient: ({ response }) => {
         return {
           'set-cookie': response.headers.getSetCookie(),
-          ...(subgraphName === 'i18n'
-            ? {
-                'content-language':
-                  response.headers.get('content-language') ?? undefined,
-              }
-            : {}),
+          'content-language':
+            response.headers.get('content-language') ?? undefined,
         };
       },
     },
@@ -174,7 +172,11 @@ export function create(source: string) {
             // An operation on a WebSocket has no request: the socket is checked per field, from its upgrade cookie.
             if (
               !request ||
-              admission.whiteListed(params.query, params.operationName)
+              admission.sessionless({
+                fields: sessionless,
+                operationName: params.operationName,
+                query: params.query,
+              })
             ) {
               return;
             }
@@ -243,6 +245,24 @@ export function create(source: string) {
             for (const cookie of admitted.get(request)?.setCookies ?? []) {
               response.headers.append('set-cookie', cookie);
             }
+
+            // Every service that answered in a language says so, so one language can arrive more than once.
+            const languages = response.headers.get('content-language');
+
+            if (!languages) {
+              return;
+            }
+
+            response.headers.set(
+              'content-language',
+              [
+                ...new Set(
+                  languages.split(',').map((tag) => {
+                    return tag.trim();
+                  })
+                ),
+              ].join(', ')
+            );
           },
           onFetch: () => {
             return ({ response, setResponse }) => {

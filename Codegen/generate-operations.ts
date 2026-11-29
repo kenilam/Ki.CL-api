@@ -1,5 +1,5 @@
 /**
- * Auto-generate operations.graphql from the gateway's public schema using @graphql-tools/utils.
+ * Auto-generate operations.graphql from Codegen/schema.graphql using @graphql-tools/utils.
  * Uses buildOperationNodeForField to generate full operations for each
  * query / mutation / subscription. Prefixes all operation names with kicl_
  *
