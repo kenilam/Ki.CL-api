@@ -75,19 +75,19 @@ export function sessionless({
   }
 }
 
-async function exchangeToken(
-  incoming: Record<string, string>,
-  turnstileToken: string | null
-): Promise<Admission> {
+async function issue({
+  incoming,
+  turnstileToken,
+  replace,
+}: Parameters<typeof sessions.issue>[0] & {
+  incoming: ReturnType<typeof cookies.parse>;
+  turnstileToken: Parameters<typeof turnstile.passes>[0];
+}): Promise<Admission> {
   if (!(await turnstile.passes(turnstileToken))) {
     return CAPTCHA_REQUIRED;
   }
 
-  if (incoming.refresh_token) {
-    await sessions.remove(incoming.refresh_token);
-  }
-
-  const issued = await sessions.anonymous();
+  const issued = await sessions.issue({ replace });
 
   return {
     ok: true,
@@ -98,33 +98,47 @@ async function exchangeToken(
 }
 
 /**
- * The checks a request passes before it reaches a service. The access token's
- * expiry is checked per field, in `gateway.ts`, since `@public` fields such as
- * `refreshToken` run without a live one.
+ * The checks a request passes before it reaches a service. An expired access
+ * token with a live session is admitted, and `gateway.ts` answers `EXPIRED`
+ * per field, since `@public` fields such as `identityRefreshToken` run without
+ * a live one.
  */
-export async function admit(
-  cookieHeader: string | null | undefined,
-  turnstileToken: string | null
-): Promise<Admission> {
-  const incoming = cookies.parse(cookieHeader);
-  const kind = incoming.refresh_token
-    ? await sessions.kind(incoming.refresh_token)
-    : null;
+export async function admit({
+  cookie,
+  turnstileToken,
+}: {
+  cookie: Parameters<typeof cookies.parse>[0];
+  turnstileToken: Parameters<typeof turnstile.passes>[0];
+}): Promise<Admission> {
+  const incoming = cookies.parse(cookie);
+  const check = await tokens.check(incoming);
 
-  if (!kind) {
-    return incoming.aud === 'user'
-      ? UNAUTHORIZED
-      : exchangeToken(incoming, turnstileToken);
-  }
-
-  if ((await tokens.check(incoming.access_token)) === 'invalid') {
+  if (check === 'invalid') {
     return UNAUTHORIZED;
   }
 
-  return {
-    ok: true,
-    cookie: cookieHeader ?? '',
-    setCookies: incoming.aud === kind ? [] : [cookies.line('aud', kind)],
-    issued: false,
-  };
+  if (typeof check === 'object') {
+    return { ok: true, cookie: cookie ?? '', setCookies: [], issued: false };
+  }
+
+  if (!incoming.refresh_token) {
+    return issue({ incoming, turnstileToken });
+  }
+
+  const kind = await sessions.kind({ refresh_token: incoming.refresh_token });
+
+  if (kind) {
+    return {
+      ok: true,
+      cookie: cookie ?? '',
+      setCookies: incoming.aud === kind ? [] : [cookies.line('aud', kind)],
+      issued: false,
+    };
+  }
+
+  if (incoming.aud === 'user') {
+    return UNAUTHORIZED;
+  }
+
+  return issue({ incoming, turnstileToken, replace: incoming.refresh_token });
 }

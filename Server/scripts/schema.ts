@@ -21,7 +21,7 @@ if (!source) {
   throw new Error('Usage: schema.ts <registry>');
 }
 
-const SERVICES = ['core'];
+const SERVICES = ['core', 'identity'];
 
 const records = (await registry.read(source)).filter(({ name }) => {
   return SERVICES.includes(name);

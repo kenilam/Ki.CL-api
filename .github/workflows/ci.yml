@@ -29,7 +29,7 @@ jobs:
 
       - run: yarn lint
 
-      # codegen, then tsc --noEmit. Neither needs MongoDB.
+      # codegen, then tsc --noEmit.
       - run: yarn build
 
       # The federated package the Ki.CL host loads at runtime.

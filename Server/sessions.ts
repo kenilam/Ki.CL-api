@@ -1,102 +1,51 @@
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import mongoose, { Schema } from 'mongoose';
+import type * as cookies from './cookies.js';
+import * as gateway from './gateway.js';
+import * as invoker from './invoker.js';
 
-import * as cookies from './cookies.js';
-import * as tokens from './tokens.js';
+type Kind = 'anon' | 'user';
 
-/** The copy a renewal replaced still works this long, so two tabs renewing at once both keep the session. */
-const LEEWAY_MS = 30_000;
+async function post<Result>({
+  path,
+  body,
+}: {
+  path: string;
+  body: object;
+}): Promise<Result> {
+  const identity = gateway.service('identity');
 
-interface Session {
-  hash: string;
-  previousHash?: string;
-  rotatedAt?: Date;
-  userGUID: string;
-  kind: 'anon' | 'user';
-  expiresAt: Date;
-}
-
-/* Core created this collection and its indexes, and still writes to it. */
-const Sessions = mongoose.model<Session>(
-  'Sessions',
-  new Schema<Session>(
-    {
-      hash: { type: String, required: true },
-      previousHash: String,
-      rotatedAt: Date,
-      userGUID: { type: String, required: true },
-      kind: { type: String, enum: ['anon', 'user'], required: true },
-      expiresAt: { type: Date, required: true },
-    },
-    {
-      collection: 'sessions',
-      timestamps: { createdAt: true, updatedAt: false },
-      autoIndex: false,
-      autoCreate: false,
-    }
-  )
-);
-
-const digest = (token: string) => {
-  return createHash('sha256').update(token).digest('hex');
-};
-
-export async function connect(): Promise<void> {
-  const uri = process.env.MONGODB_ATLAS_URI;
-
-  if (!uri) {
-    throw new Error('MONGODB_ATLAS_URI is not set.');
+  if (!identity) {
+    throw new Error('The registry has no identity record.');
   }
 
-  await mongoose.connect(uri, {
-    dbName: process.env.MONGODB_DATABASE || 'test',
-    retryWrites: true,
-    w: 'majority',
+  const response = await invoker.request({
+    url: new URL(path, identity.url),
+    body,
   });
+
+  if (!response.ok) {
+    throw new Error(`Identity answered ${response.status} to ${path}.`);
+  }
+
+  return (await response.json()) as Result;
+}
+
+/** A new anonymous token set. Identity deletes the session of `replace`, a refresh token, first. */
+export function issue({
+  replace,
+}: {
+  replace?: cookies.TokenSet['refresh_token'];
+}): Promise<cookies.TokenSet> {
+  return post({ path: '/internal/sessions', body: { replace } });
 }
 
 /** The kind of the live session a refresh token belongs to, or null when it has expired or was never issued. */
-export async function kind(
-  refreshToken: string
-): Promise<Session['kind'] | null> {
-  const now = new Date();
-  const hash = digest(refreshToken);
-
-  const session = await Sessions.findOne(
-    {
-      $or: [
-        { hash },
-        {
-          previousHash: hash,
-          rotatedAt: { $gt: new Date(now.getTime() - LEEWAY_MS) },
-        },
-      ],
-      expiresAt: { $gt: now },
-    },
-    { kind: 1 }
-  ).lean();
-
-  return session?.kind ?? null;
-}
-
-export async function remove(refreshToken: string): Promise<void> {
-  await Sessions.deleteOne({ hash: digest(refreshToken) });
-}
-
-export async function anonymous(): Promise<cookies.TokenSet> {
-  const userGUID = randomUUID();
-  const refreshToken = randomBytes(32).toString('base64url');
-
-  await Sessions.create({
-    hash: digest(refreshToken),
-    userGUID,
-    kind: 'anon',
-    expiresAt: cookies.refreshTokenExpiry(),
+export async function kind({
+  refresh_token,
+}: Pick<cookies.TokenSet, 'refresh_token'>): Promise<Kind | null> {
+  const result = await post<{ kind: Kind | null }>({
+    path: '/internal/sessions/kind',
+    body: { refresh_token },
   });
 
-  return {
-    access_token: await tokens.sign(userGUID, cookies.accessTokenExpiry()),
-    refresh_token: refreshToken,
-    aud: 'anon',
-  };
+  return result.kind;
 }

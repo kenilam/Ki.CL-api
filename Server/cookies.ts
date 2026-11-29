@@ -8,19 +8,13 @@ export type TokenSet = Record<Name, string>;
 
 const PRODUCTION = process.env.NODE_ENV === 'production';
 
-const ACCESS_TOKEN_MS = 15 * 60 * 1000;
-
 /** Browsers cap a cookie's lifetime at 400 days. */
 const AUD_MS = 400 * 24 * 60 * 60 * 1000;
 
 const GRACE_MINUTES = 15;
 
-export function accessTokenExpiry(now = new Date()): Date {
-  return new Date(now.getTime() + ACCESS_TOKEN_MS);
-}
-
-/** Midnight on the 8th day, or the 9th when issued at 23:45 or later. Core uses the same rule. */
-export function refreshTokenExpiry(now = new Date()): Date {
+/** Midnight on the 8th day, or the 9th when issued at 23:45 or later. Identity uses the same rule. */
+function refreshTokenExpiry(now = new Date()): Date {
   const midnight = new Date(now);
 
   midnight.setHours(0, 0, 0, 0);
