@@ -16,8 +16,7 @@
     "sourceMap": true,
     "noEmit": true,
     "paths": {
-      "server/*": ["./Server/*"],
-      "^/*": ["./*"]
+      "@/*": ["./*"]
     }
   },
   "include": ["Server/**/*.ts", "Codegen/**/*.ts"],
