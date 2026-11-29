@@ -11,7 +11,6 @@ import * as cookies from './cookies.js';
 import * as gateway from './gateway.js';
 import * as invoker from './invoker.js';
 import { precompressed } from './middleware/precompressed.js';
-import * as passthrough from './passthrough.js';
 import * as turnstile from './turnstile.js';
 
 const CLIENT = appRoot.resolve('Client/dist');
@@ -59,7 +58,6 @@ app.post('/api/session', async (req, res) => {
   res.append('Set-Cookie', result.setCookies).json({ changed: result.issued });
 });
 
-app.use(passthrough.toCore);
 app.use(runtime.graphqlEndpoint, runtime);
 
 useServer(
