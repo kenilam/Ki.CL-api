@@ -7,7 +7,7 @@ export const toCore = createProxyMiddleware({
   pathFilter: ['/assets'],
   changeOrigin: true,
   router: () => {
-    return new URL(gateway.serviceUrl('core') ?? 'http://localhost').origin;
+    return new URL(gateway.service('core')?.url ?? 'http://localhost').origin;
   },
   on: {
     proxyReq: (proxyReq) => {

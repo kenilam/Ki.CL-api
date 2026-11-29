@@ -14,61 +14,6 @@ scalar NonEmptyString
 
 scalar JSONObject
 
-type Mutation {
-  activate(activate: ActivateInput!): Boolean @public
-  """
-  Sends a message to the site's owner and acknowledges it at the sender's address. Needs a session that passed the Turnstile check.
-  """
-  contact(contact: ContactInput!): Boolean
-  deleteMe(deleteMe: DeleteMeInput!): Boolean
-  """
-  Say something to the agent. Starts a conversation when `threadId` is not
-  given. Returns as soon as the message is recorded; the reply arrives on
-  ImageAgentThreadUpdated.
-  """
-  imageAgentSend(threadId: ID, text: String!): ImageAgentThread!
-  """
-  Go back to one of the person's messages and ask it again. Everything from
-  that message on leaves the conversation, and the message is sent again.
-  Without `messageId`, the person's last message.
-  """
-  imageAgentRetry(threadId: ID!, messageId: ID): ImageAgentThread!
-  """
-  Starts reading the notes and chord symbols in an image or PDF of sheet music,
-  and answers at once with the reading as READING. KineticLightReadingUpdated
-  pushes it when it's done. A caller has one reading at a time.
-  """
-  kineticLightRead(file: KineticLightFile!): KineticLightReading!
-  """
-  Keeps a MIDI or MusicXML file as a song, so it has a link.
-  """
-  kineticLightSave(song: KineticLightSongInput!): KineticLightReading!
-  """
-  Asks a model to choose how the caller's song starts and to write its drums,
-  from an outline the browser made of it. A song is arranged once: one that
-  already has an arrangement comes back as it is.
-  """
-  kineticLightArrange(id: ID!, outline: KineticLightOutline!): KineticLightReading!
-  """
-  Checks the current password, keeps the new one hashed, and emails the signed-in user a link to confirm the change.
-  """
-  passwordChangeRequest(passwordChangeRequest: PasswordChangeRequestInput!): PasswordChange!
-  """
-  Called from the emailed link. Any session may call it: the secret is the proof.
-  """
-  passwordChangeConfirm(passwordChangeConfirm: PasswordChangeConfirmInput!): Boolean
-  """
-  Sets the password kept with the request, once it has been confirmed.
-  """
-  passwordChangeComplete(passwordChangeComplete: PasswordChangeCompleteInput!): Boolean
-  refreshToken: Boolean @public
-  register(register: RegisterInput!): Boolean @public
-  signIn(signIn: SignInInput!): Boolean @public
-  signOut: Boolean
-  socialSignIn(socialSignIn: SocialSignInInput!): Boolean @public
-  updateMe(updateMe: UpdateMeInput!): Boolean
-}
-
 type Asset {
   id: ID!
   url: String!
@@ -116,7 +61,6 @@ type Query {
   A song by its id, for anyone with the link. Null once it has expired.
   """
   kineticLightReading(id: ID!): KineticLightReading
-  me: MePayload
   """
   The site owner's mentoring record, as their public ADPList profile shows it.
   
@@ -126,13 +70,9 @@ type Query {
   """
   mentorship: Mentorship
   """
-  The signed-in user's request that is still waiting or confirmed, so a reloaded page can pick it up.
+  The portfolio pieces the caller may open. Empty for an anonymous session.
   """
-  passwordChange: PasswordChange
-  """
-  Whether the emailed link can still be confirmed. Any session may ask: the secret is the proof.
-  """
-  passwordChangeLink(passwordChangeLink: PasswordChangeConfirmInput!): Boolean!
+  portfolios: [Portfolio!]!
   """
   Find taxa by name.
   
@@ -157,6 +97,70 @@ type Query {
   Max 16 ids combined. Uses Mongo DataLoader batching + warm-path.
   """
   treeOfLifeSubtrees(ottIds: [Int!], nodeIds: [String!], heightLimit: Int = 3): [TreeOfLifeNode]!
+  identityMe: MePayload
+  """
+  The signed-in user's request that is still waiting or confirmed, so a reloaded page can pick it up.
+  """
+  identityPasswordChange: PasswordChange
+  """
+  Whether the emailed link can still be confirmed. Any session may ask: the secret is the proof.
+  """
+  identityPasswordChangeLink(passwordChangeLink: PasswordChangeConfirmInput!): Boolean!
+}
+
+type Mutation {
+  """
+  Sends a message to the site's owner and acknowledges it at the sender's address. Needs a session that passed the Turnstile check.
+  """
+  contact(contact: ContactInput!): Boolean
+  """
+  Say something to the agent. Starts a conversation when `threadId` is not
+  given. Returns as soon as the message is recorded; the reply arrives on
+  ImageAgentThreadUpdated.
+  """
+  imageAgentSend(threadId: ID, text: String!): ImageAgentThread!
+  """
+  Go back to one of the person's messages and ask it again. Everything from
+  that message on leaves the conversation, and the message is sent again.
+  Without `messageId`, the person's last message.
+  """
+  imageAgentRetry(threadId: ID!, messageId: ID): ImageAgentThread!
+  """
+  Starts reading the notes and chord symbols in an image or PDF of sheet music,
+  and answers at once with the reading as READING. KineticLightReadingUpdated
+  pushes it when it's done. A caller has one reading at a time.
+  """
+  kineticLightRead(file: KineticLightFile!): KineticLightReading!
+  """
+  Keeps a MIDI or MusicXML file as a song, so it has a link.
+  """
+  kineticLightSave(song: KineticLightSongInput!): KineticLightReading!
+  """
+  Asks a model to choose how the caller's song starts and to write its drums,
+  from an outline the browser made of it. A song is arranged once: one that
+  already has an arrangement comes back as it is.
+  """
+  kineticLightArrange(id: ID!, outline: KineticLightOutline!): KineticLightReading!
+  identityActivate(activate: ActivateInput!): Boolean @public
+  identityDeleteMe(deleteMe: DeleteMeInput!): Boolean
+  """
+  Checks the current password, keeps the new one hashed, and emails the signed-in user a link to confirm the change.
+  """
+  identityPasswordChangeRequest(passwordChangeRequest: PasswordChangeRequestInput!): PasswordChange!
+  """
+  Called from the emailed link. Any session may call it: the secret is the proof.
+  """
+  identityPasswordChangeConfirm(passwordChangeConfirm: PasswordChangeConfirmInput!): Boolean
+  """
+  Sets the password kept with the request, once it has been confirmed.
+  """
+  identityPasswordChangeComplete(passwordChangeComplete: PasswordChangeCompleteInput!): Boolean
+  identityRefreshToken: Boolean @public
+  identityRegister(register: RegisterInput!): Boolean @public
+  identitySignIn(signIn: SignInInput!): Boolean @public
+  identitySignOut: Boolean
+  identitySocialSignIn(socialSignIn: SocialSignInInput!): Boolean @public
+  identityUpdateMe(updateMe: UpdateMeInput!): Boolean
 }
 
 """
@@ -242,13 +246,13 @@ type Subscription {
   """
   kineticLightReadingUpdated: KineticLightReading!
   """
-  The request's status now and on every change, until it is confirmed or expires.
-  """
-  passwordChangeUpdated(id: ID!): PasswordChange!
-  """
   Pushes when async studio generation settles (READY, ERROR, or EXHAUSTED).
   """
   taxonVisualUpdated(ottId: Int!): TaxonVisual!
+  """
+  The request's status now and on every change, until it is confirmed or expires.
+  """
+  identityPasswordChangeUpdated(id: ID!): PasswordChange!
 }
 
 """
@@ -397,20 +401,6 @@ type KineticLightSong {
   createdAt: DateTime!
 }
 
-type MePayload {
-  userGUID: UUID
-  email: EmailAddress
-  firstName: String
-  lastName: String
-  avatar: String
-  active: Boolean
-  aud: String
-  """
-  The portfolio pieces this user may open. Empty for an anonymous session.
-  """
-  portfolios: [Portfolio!]!
-}
-
 type MentorshipReviews {
   count: Int!
   average: Float!
@@ -441,12 +431,6 @@ type Mentorship {
   quotes: [MentorshipQuote!]!
   sessions: [MentorshipSession!]!
   fetchedAt: DateTime!
-}
-
-type PasswordChange {
-  id: ID!
-  status: PasswordChangeStatus!
-  expiresAt: DateTime!
 }
 
 type Portfolio {
@@ -531,6 +515,22 @@ type TreeOfLifeNode {
   Studio vision QA for the current asset, when generated.
   """
   visualScore: TaxonVisualScore
+}
+
+type MePayload {
+  userGUID: UUID
+  email: EmailAddress
+  firstName: String
+  lastName: String
+  avatar: String
+  active: Boolean
+  aud: String
+}
+
+type PasswordChange {
+  id: ID!
+  status: PasswordChangeStatus!
+  expiresAt: DateTime!
 }
 
 enum ImageAgentRole {
@@ -647,17 +647,6 @@ enum KineticLightStage {
   CHORDS
 }
 
-enum PasswordChangeStatus {
-  PENDING
-  CONFIRMED
-  EXPIRED
-}
-
-enum Provider {
-  google
-  apple
-}
-
 enum TaxonSearchSource {
   """
   Already known - matched against stored nodes.
@@ -689,19 +678,20 @@ enum TaxonVisualExhaustion {
   BILLING
 }
 
-input ActivateInput {
-  registrationGUID: UUID!
-  secret: String!
-  userGUID: UUID!
+enum PasswordChangeStatus {
+  PENDING
+  CONFIRMED
+  EXPIRED
+}
+
+enum Provider {
+  google
+  apple
 }
 
 input ContactInput {
   email: EmailAddress!
   message: String!
-}
-
-input DeleteMeInput {
-  currentPassword: String!
 }
 
 """
@@ -741,6 +731,16 @@ input KineticLightOutline {
   beatsPerBar: Int!
   steps: Int!
   bars: [String!]!
+}
+
+input ActivateInput {
+  registrationGUID: UUID!
+  secret: String!
+  userGUID: UUID!
+}
+
+input DeleteMeInput {
+  currentPassword: String!
 }
 
 input PasswordChangeRequestInput {

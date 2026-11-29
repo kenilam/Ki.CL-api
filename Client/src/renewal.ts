@@ -1,6 +1,10 @@
 import { print } from '@apollo/client/utilities';
+import type { FormattedExecutionResult } from 'graphql';
 
-import { Kicl_RefreshTokenDocument } from 'api/generated/graphql';
+import {
+  Kicl_IdentityRefreshTokenDocument,
+  type Kicl_IdentityRefreshTokenMutation,
+} from 'api/generated/graphql';
 
 type Renew = () => Promise<boolean>;
 
@@ -36,16 +40,18 @@ export function refresh(uri: string): Promise<boolean> {
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      operationName: 'kicl_refreshToken',
-      query: print(Kicl_RefreshTokenDocument),
+      operationName: 'kicl_identityRefreshToken',
+      query: print(Kicl_IdentityRefreshTokenDocument),
     }),
   })
     .then((response) => {
       return response.json();
     })
-    .then((body: { data?: { refreshToken?: boolean | null } }) => {
-      return body.data?.refreshToken === true;
-    })
+    .then(
+      (body: FormattedExecutionResult<Kicl_IdentityRefreshTokenMutation>) => {
+        return body.data?.identityRefreshToken === true;
+      }
+    )
     .catch(() => {
       return false;
     })

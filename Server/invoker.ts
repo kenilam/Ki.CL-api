@@ -2,6 +2,7 @@ import { GoogleAuth } from 'google-auth-library';
 
 const AUDIENCE = 'ki-cl-subgraphs';
 const REFRESH_MS = 45 * 60 * 1000;
+const TIMEOUT_MS = 5000;
 
 let token = '';
 
@@ -25,4 +26,29 @@ export async function start(): Promise<void> {
 
 export function authorization(): string {
   return token ? `Bearer ${token}` : '';
+}
+
+export function request({
+  url,
+  body,
+}: {
+  url: URL;
+  body?: object;
+}): Promise<Response> {
+  const headers = new Headers();
+
+  if (url.protocol === 'https:') {
+    headers.set('x-serverless-authorization', authorization());
+  }
+
+  if (body) {
+    headers.set('content-type', 'application/json');
+  }
+
+  return fetch(url, {
+    method: body ? 'POST' : 'GET',
+    headers,
+    body: body ? JSON.stringify(body) : null,
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
 }

@@ -27,10 +27,12 @@ type Authorization = cookies.TokenSet | { revoke: true };
 let services: registry.ServiceRecord[] = [];
 let sessionless = new Set<string>();
 
-export function serviceUrl(name: string): string | undefined {
-  return services.find((service) => {
-    return service.name === name;
-  })?.url;
+export function service(
+  name: registry.ServiceRecord['name']
+): registry.ServiceRecord | undefined {
+  return services.find((record) => {
+    return record.name === name;
+  });
 }
 
 /** What the request step decided for each HTTP request: the cookies sent on, and the cookies to set. */
@@ -113,9 +115,7 @@ export function create(source: string) {
           (context as { upgrade?: { cookie?: string } }).upgrade?.cookie ??
           cookieOf(context.request);
 
-        return {
-          check: await tokens.check(cookies.parse(header).access_token),
-        };
+        return { check: await tokens.check(cookies.parse(header)) };
       },
       validateUser: ({ user, parentType, fieldDirectives, executionArgs }) => {
         const { schema } = executionArgs;
@@ -181,10 +181,10 @@ export function create(source: string) {
               return;
             }
 
-            const result = await admission.admit(
-              request.headers.get('cookie'),
-              request.headers.get(turnstile.HEADER)
-            );
+            const result = await admission.admit({
+              cookie: request.headers.get('cookie'),
+              turnstileToken: request.headers.get(turnstile.HEADER),
+            });
             const state = stateOf(request);
 
             if (!result.ok) {

@@ -12,7 +12,6 @@ import * as gateway from './gateway.js';
 import * as invoker from './invoker.js';
 import { precompressed } from './middleware/precompressed.js';
 import * as passthrough from './passthrough.js';
-import * as sessions from './sessions.js';
 import * as turnstile from './turnstile.js';
 
 const PORT = Number(process.env.PORT) || 3100;
@@ -54,10 +53,10 @@ app.get('/client/@mf-types.zip', (_req, res) => {
 });
 
 app.post('/api/session', async (req, res) => {
-  const result = await admission.admit(
-    req.headers.cookie,
-    req.get(turnstile.HEADER) ?? null
-  );
+  const result = await admission.admit({
+    cookie: req.headers.cookie,
+    turnstileToken: req.get(turnstile.HEADER) ?? null,
+  });
 
   if (!result.ok) {
     res
@@ -88,7 +87,6 @@ useServer(
   new WebSocketServer({ server, path: runtime.graphqlEndpoint })
 );
 
-await sessions.connect();
 await invoker.start();
 await runtime.fetch('http://localhost/api', {
   method: 'POST',
