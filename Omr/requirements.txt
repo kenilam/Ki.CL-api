@@ -1,2 +1,2 @@
 homr==0.7.0
-pypdfium2==5.14.0
+pypdfium2==5.15.2
