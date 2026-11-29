@@ -36,8 +36,8 @@ RUN yarn codegen \
 
 ENV NODE_ENV=production
 
-# Cloud Run supplies PORT and ignores EXPOSE; this documents the default the
-# server falls back to when PORT is absent.
+# Cloud Run supplies PORT, 8080 unless the service names another, and ignores
+# EXPOSE, so this only documents it. The server has no port of its own.
 EXPOSE 8080
 
 CMD ["yarn", "tsx", "Server/index.ts"]

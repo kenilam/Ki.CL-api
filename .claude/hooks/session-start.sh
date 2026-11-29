@@ -44,12 +44,6 @@ yarn codegen
 log 'building Client'
 yarn workspace @ki-cl/client run build
 
-# Only the non-secret values, since secrets are never in the clone.
-if [ ! -f .env ]; then
-  log 'writing .env'
-  printf 'NODE_ENV=development\nPORT=3100\nGRAPHQL_INTROSPECTION=true\nAPOLLO_PLAYGROUND=true\n' > .env
-fi
-
 if [ -n "${CLAUDE_ENV_FILE:-}" ]; then
   {
     printf 'export NVM_DIR=%q\n' "$NVM_DIR"

@@ -47,13 +47,9 @@ start:
 	yarn install && yarn run start
 	@echo ✅ done
 
-REGISTRY ?= ki-cl-registry
-
 # Writes Codegen/schema.graphql, the public schema of the services this client
-# covers, from their records in REGISTRY (production by default). Run it, then `make codegen`,
-# when a service publishes a field the client needs.
+# covers, from their records in REGISTRY. Run it against the production registry,
+# then `make codegen`, when a service publishes a field the client needs.
 schema:
-	@rm -rf .registry && mkdir -p .registry/services
-	@gcloud storage cp -q "gs://$(REGISTRY)/services/*.json" .registry/services/
-	npx tsx Server/scripts/schema.ts ./.registry
+	npx tsx Server/scripts/schema.ts
 

@@ -29,8 +29,8 @@ make omr.install   # homr in a Python 3.12 venv in Omr/.venv
 make omr.run       # listens on :3400
 ```
 
-The API finds the server at `KINETIC_LIGHT_OMR_URL`, `http://localhost:3400` by
-default. Without it, images and PDFs still play their chords.
+Core finds the server at `KINETIC_LIGHT_OMR_URL` in its `.env`. When the
+server can't be reached, images and PDFs still play their chords.
 
 - `POST /read` takes the file as the body, with its type as `Content-Type`:
   PNG, JPEG, GIF, WebP or PDF, up to 8 MB. It answers

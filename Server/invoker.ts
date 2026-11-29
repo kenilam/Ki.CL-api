@@ -1,5 +1,7 @@
 import { GoogleAuth } from 'google-auth-library';
 
+import * as environment from './environment.js';
+
 const AUDIENCE = 'ki-cl-subgraphs';
 const REFRESH_MS = 45 * 60 * 1000;
 const TIMEOUT_MS = 5000;
@@ -16,7 +18,7 @@ async function refresh(): Promise<void> {
 }
 
 export async function start(): Promise<void> {
-  if (!process.env.K_SERVICE) {
+  if (!environment.K_SERVICE) {
     return;
   }
 

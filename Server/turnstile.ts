@@ -1,3 +1,5 @@
+import * as environment from './environment.js';
+
 const SITEVERIFY_URL =
   'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 
@@ -28,7 +30,7 @@ interface Siteverify {
 }
 
 function hostnames(): string[] {
-  return (process.env.TURNSTILE_HOSTNAMES ?? '')
+  return (environment.TURNSTILE_HOSTNAMES ?? '')
     .split(',')
     .map((host) => {
       return host.trim().toLowerCase();
@@ -99,7 +101,7 @@ async function siteverify(
  * visitor is let through when Cloudflare can't answer.
  */
 export async function passes(token: string | null): Promise<boolean> {
-  const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
+  const secret = environment.TURNSTILE_SECRET_KEY;
 
   if (!secret) {
     return process.env.NODE_ENV !== 'production';

@@ -16,7 +16,7 @@ const FOLDER = 'services/';
 
 const ROOTS = ['Query', 'Mutation', 'Subscription'];
 
-// Locally the registry is a folder outside every repo, the twin of the bucket, such as ~/.kicl/registry.
+// Locally the registry is a folder outside every repo, the twin of the bucket.
 const isDirectory = (registry: string) => {
   return /^[./~]/.test(registry);
 };

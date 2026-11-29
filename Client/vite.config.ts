@@ -49,7 +49,4 @@ export default defineConfig({
     // Do NOT set lib/external - MF shared handles react; externals leave bare
     // "react" imports that the browser cannot resolve.
   },
-  server: {
-    origin: 'http://localhost:3100',
-  },
 });

@@ -6,11 +6,11 @@ How code is written follows "Code" in `Ki.CL/CLAUDE.md`.
 
 ## Commands
 
-A Yarn 4 workspace repo with three workspaces: `Server` (the gateway), `Codegen` and `Client`. Node >=24.
+A Yarn 4 workspace repo with three workspaces: `Server` (the api), `Codegen` and `Client`. Node >=24.
 
 ```bash
-make run              # codegen + build Client + start the gateway (tsx watch)
-make schema           # write Codegen/schema.graphql from the production registry (REGISTRY=ki-cl-registry-dev for dev)
+make run              # codegen + build Client + start the api (tsx watch)
+make schema           # write Codegen/schema.graphql from the records in REGISTRY
 yarn codegen          # regenerate Client/src/operations.graphql and Client/src/generated from Codegen/schema.graphql
 yarn build            # codegen + tsc --noEmit
 yarn lint             # oxlint
@@ -18,26 +18,40 @@ yarn lint             # oxlint
 
 ## What this is
 
-Ki.CL-api is the gateway in front of the site's GraphQL services, and it serves the `api` federation remote, the browser client, at `/client`. It runs no resolvers, and it does every check, so the services check nothing. The services own their schemas and data; [Ki.CL-core](https://github.com/kenilam/Ki.CL-core) holds everything that hasn't moved into a service of its own.
+Ki.CL-api is the api in front of the site's GraphQL services, and it serves the `api` federation remote, the browser client, at `/client`. It runs no resolvers, and it does every check, so the services check nothing. The services own their schemas and data; [Ki.CL-core](https://github.com/kenilam/Ki.CL-core) holds everything that hasn't moved into a service of its own.
 
-- `Server/gateway.ts` runs Hive Gateway at `/api`, over HTTP and WebSocket. Every 30 seconds it reads the service records from the registry (`REGISTRY`: a bucket name, or locally a folder outside every repo, `~/.kicl/registry` by default, where each service writes its own record with `make registry.local`) and composes them with `@theguild/federation-composition` (`Server/registry.ts`). A record that won't parse or compose is logged, and the last good supergraph stays in place. A service never needs a gateway release.
-- The visitor's `cookie`, `accept-language`, `origin` and `authorization` go to every service, with any cookies the gateway issued for the request in place of the old ones. `content-language` comes back from every service that answered in a language, each language once, in order.
+- `Server/gateway.ts` runs Hive Gateway at `/api`, over HTTP and WebSocket. Every 30 seconds it reads the service records from the registry in `REGISTRY` and composes them with `@theguild/federation-composition` (`Server/registry.ts`). A record that won't parse or compose is logged, and the last good supergraph stays in place. A service never needs a release of the api.
+- The visitor's `cookie`, `accept-language`, `origin` and `authorization` go to every service, with any cookies the api issued for the request in place of the old ones. `content-language` comes back from every service that answered in a language, each language once, in order.
 - Subscriptions reach a service over WebSocket with the visitor's cookie in `connectionParams`, which is one upstream socket per visitor.
-- Sessions belong to `Ki.CL-identity`, which signs the access tokens and keeps the `sessions` collection. The gateway has no database and no signing key. It finds identity's URL and JWKS path in the registry record named `identity`, and asks it about a session only when the access token can't settle the request.
-- Every HTTP request first passes `Server/admission.ts`, in an `onParams` hook, unless every root field it asks for is marked `@sessionless` by its service, such as the words the host loads before its first page. The gateway reads the marks from the supergraph, so it holds no list of its own:
+- Sessions belong to `Ki.CL-identity`, which signs the access tokens and keeps the `sessions` collection. The api has no database and no signing key. It finds identity's URL and JWKS path in the registry record named `identity`, and asks it about a session only when the access token can't settle the request.
+- Every HTTP request first passes `Server/admission.ts`, in an `onParams` hook, unless every root field it asks for is marked `@sessionless` by its service, such as the words the host loads before its first page. The api reads the marks from the supergraph, so it holds no list of its own:
   - A live access token is enough, with no call to identity.
   - An access token with a bad signature gets `UNAUTHORIZED` and removes the cookies.
-  - With the access token missing or expired and no refresh token, a visitor whose readable `aud` cookie says `user` gets `UNAUTHORIZED` and the cookies are removed: their signed-in session ended, and `aud` lasts 400 days so they're told. Anyone else gets a new anonymous token set after a Turnstile check (`Server/turnstile.ts`). Identity issues it at `POST /internal/sessions` (`Server/sessions.ts`), and the gateway sends it on to the service in the cookie. Without a pass the answer is `CAPTCHA_REQUIRED`. Turnstile is checked only here, because Cloudflare accepts each token once.
-  - With a refresh token, the gateway asks identity at `POST /internal/sessions/kind` whether that session is still live. A live one is admitted, and the client renews the access token as below. When the session has ended and the readable `aud` cookie says `user`, the answer is `UNAUTHORIZED` and the cookies are removed. Otherwise the visitor gets a new anonymous token set after a Turnstile check, and identity deletes the old session first.
-- The access token is verified with identity's public keys (`Server/tokens.ts`). The gateway fetches them once and keeps them, and fetches them again when a token names a key it doesn't have, which is how a new key reaches it. Every root field needs a live access token unless its service marks it `@public`; a missing or expired one answers `EXPIRED`, which the client renews with `identityRefreshToken`. Hive's `genericAuth` applies the marks, and only on root fields; the fields under them follow their root. The same check runs on subscriptions, from the upgrade request's cookie.
+  - With the access token missing or expired and no refresh token, a visitor whose readable `aud` cookie says `user` gets `UNAUTHORIZED` and the cookies are removed: their signed-in session ended, and `aud` lasts 400 days so they're told. Anyone else gets a new anonymous token set after a Turnstile check (`Server/turnstile.ts`). Identity issues it at `POST /internal/sessions` (`Server/sessions.ts`), and the api sends it on to the service in the cookie. Without a pass the answer is `CAPTCHA_REQUIRED`. Turnstile is checked only here, because Cloudflare accepts each token once.
+  - With a refresh token, the api asks identity at `POST /internal/sessions/kind` whether that session is still live. A live one is admitted, and the client renews the access token as below. When the session has ended and the readable `aud` cookie says `user`, the answer is `UNAUTHORIZED` and the cookies are removed. Otherwise the visitor gets a new anonymous token set after a Turnstile check, and identity deletes the old session first.
+- The access token is verified with identity's public keys (`Server/tokens.ts`). The api fetches them once and keeps them, and fetches them again when a token names a key it doesn't have, which is how a new key reaches it. Every root field needs a live access token unless its service marks it `@public`; a missing or expired one answers `EXPIRED`, which the client renews with `identityRefreshToken`. Hive's `genericAuth` applies the marks, and only on root fields; the fields under them follow their root. The same check runs on subscriptions, from the upgrade request's cookie.
 - Every operation's name starts with `kicl_`, or it answers `BAD_REQUEST`.
-- Introspection and the GraphQL playground at `/api` are open only when `GRAPHQL_INTROSPECTION` is `true`. On Cloud Run it's mounted from Secret Manager (`graphql-introspection-dev` on dev, `graphql-introspection` on production), so production stays closed without a code change. With it on, the playground's own schema query is let through without the prefix.
-- A field that changes the session sends `authorization` in its response's `extensions`: a token set, or `revoke: true`. The gateway sets or removes the cookies from it and removes it from the response. Only cookies the gateway issued or received during a request are set on its response, so a slow response can't put back tokens a renewal replaced. The gateway is the only cookie writer; `set-cookie` from a service is still passed on until core stops sending it.
+- Introspection and the GraphQL playground at `/api` are open only when `GRAPHQL_INTROSPECTION` is `true`, so a deployment that doesn't set it stays closed. With it on, the playground's own schema query is let through without the prefix.
+- A field that changes the session sends `authorization` in its response's `extensions`: a token set, or `revoke: true`. The api sets or removes the cookies from it and removes it from the response. Only cookies the api issued or received during a request are set on its response, so a slow response can't put back tokens a renewal replaced. The api is the only cookie writer; `set-cookie` from a service is still passed on until core stops sending it.
 - A service's bare 401 becomes an `UNAUTHENTICATED` GraphQL error, so the client sees a code rather than an unexpected error.
-- Services only take internal traffic and require an invoker. On Cloud Run, `Server/invoker.ts` mints an ID token for the shared audience `ki-cl-subgraphs` and every call carries it in `X-Serverless-Authorization`, which is the gateway proving who it is to Cloud Run. The visitor's own credentials stay in their cookie.
+- Services only take internal traffic and require an invoker. On Cloud Run, `Server/invoker.ts` mints an ID token for the shared audience `ki-cl-subgraphs` and every call carries it in `X-Serverless-Authorization`, which is the api proving who it is to Cloud Run. The visitor's own credentials stay in their cookie.
 - `/api/session` runs `Server/admission.ts` for clients that don't use GraphQL and answers `{ changed }`, or `{ error, code }` with 401 or 403. `/assets/*` passes straight through to core (`Server/passthrough.ts`).
-- `cloudbuild.yaml` builds and deploys the gateway, for the `ki-cl-api-develop` and `ki-cl-api-main` triggers. It stops before deploying if the service grants `allUsers` or `allAuthenticatedUsers`, since only the host may reach the gateway.
+- `cloudbuild.yaml` builds and deploys the api, for the `ki-cl-api-develop` and `ki-cl-api-main` triggers. It stops before deploying if the service grants `allUsers` or `allAuthenticatedUsers`, since only the host may reach the api.
 - Hive builds its schema on the first request, so `Server/index.ts` sends itself one query before it listens; otherwise a subscription arriving first fails.
+
+## Environment
+
+Every value that differs between machines or deployments comes from the environment: `.env` locally, the service's variables on Cloud Run. `.env.template` lists the names and nothing else. `Server/environment.ts` is the only place that reads them, and the api stops at startup with `<NAME> is not set in .env` when one it needs is missing. No value has a default in code.
+
+- `NODE_ENV`: `development` or `production`. `make run` and `make run.production` set it, and so does the Dockerfile.
+- `PORT`: the port the api listens on. Cloud Run sets it.
+- `K_SERVICE`: the service's name, which Cloud Run sets. While it's set, the api mints the ID token every call to a service carries. Leave it empty on your machine.
+- `REGISTRY`: where the service records are, a bucket name or a folder outside every repo where each service on this machine writes its record with `make registry.local`.
+- `GRAPHQL_INTROSPECTION`: optional. `true` opens introspection and the playground; empty keeps both closed.
+- `TURNSTILE_SECRET_KEY`: optional. Cloudflare Turnstile's secret key. Empty lets every new session through outside production, and refuses every new session in production.
+- `TURNSTILE_HOSTNAMES`: optional. The hostnames the widget may run on, comma-separated. Empty accepts any.
+
+`make schema` reads the records from `REGISTRY` too. The committed schema has to match what's deployed, so run it with `REGISTRY` set to the production registry bucket, the one `ki-cl-api` reads.
 
 ## Client
 
