@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import * as environment from './environment.js';
 import { createServer } from 'node:http';
 import appRoot from 'app-root-path';
 import express from 'express';
@@ -14,19 +14,9 @@ import { precompressed } from './middleware/precompressed.js';
 import * as passthrough from './passthrough.js';
 import * as turnstile from './turnstile.js';
 
-const PORT = Number(process.env.PORT) || 3100;
-const REGISTRY =
-  process.env.REGISTRY ??
-  (process.env.NODE_ENV === 'development' ? '~/.kicl/registry' : undefined);
 const CLIENT = appRoot.resolve('Client/dist');
 
-if (!REGISTRY) {
-  throw new Error(
-    'REGISTRY is not set: a registry bucket name, or a directory for local work.'
-  );
-}
-
-const runtime = gateway.create(REGISTRY);
+const runtime = gateway.create(environment.REGISTRY);
 const app = express();
 const server = createServer(app);
 
@@ -94,6 +84,8 @@ await runtime.fetch('http://localhost/api', {
   body: JSON.stringify({ query: 'query kicl_warmup { __typename }' }),
 });
 
-server.listen(PORT, () => {
-  console.log(`Gateway on ${PORT}, reading the registry at ${REGISTRY}`);
+server.listen(environment.PORT, () => {
+  console.log(
+    `Listening on ${environment.PORT}, reading the registry at ${environment.REGISTRY}`
+  );
 });

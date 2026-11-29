@@ -12,6 +12,7 @@ import {
 
 import * as admission from './admission.js';
 import * as cookies from './cookies.js';
+import * as environment from './environment.js';
 import * as invoker from './invoker.js';
 import * as registry from './registry.js';
 import * as tokens from './tokens.js';
@@ -22,7 +23,6 @@ const INVOKER = [
   ['x-serverless-authorization', '{context.invoker.authorization}'],
 ] as [string, string][];
 const OPERATION_PREFIX = 'kicl_';
-const INTROSPECTION = process.env.GRAPHQL_INTROSPECTION === 'true';
 
 type Authorization = cookies.TokenSet | { revoke: true };
 
@@ -62,7 +62,7 @@ function cookieOf(request: Request | undefined): string | null | undefined {
 
 function introspects(operation: ReturnType<typeof getOperationAST>): boolean {
   return (
-    INTROSPECTION &&
+    environment.GRAPHQL_INTROSPECTION &&
     !!operation?.selectionSet.selections.every((selection) => {
       return (
         selection.kind === Kind.FIELD && selection.name.value.startsWith('__')
@@ -96,10 +96,10 @@ export function create(source: string) {
   return createGatewayRuntime({
     graphqlEndpoint: '/api',
     landingPage: false,
-    graphiql: INTROSPECTION,
+    graphiql: environment.GRAPHQL_INTROSPECTION,
     disableIntrospection: {
       disableIf: () => {
-        return !INTROSPECTION;
+        return !environment.GRAPHQL_INTROSPECTION;
       },
     },
     pollingInterval: 30_000,
