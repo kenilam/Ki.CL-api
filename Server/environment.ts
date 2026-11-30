@@ -21,4 +21,3 @@ export const GRAPHQL_INTROSPECTION =
   optional('GRAPHQL_INTROSPECTION') === 'true';
 export const TURNSTILE_SECRET_KEY = optional('TURNSTILE_SECRET_KEY');
 export const TURNSTILE_HOSTNAMES = optional('TURNSTILE_HOSTNAMES');
-export const K_SERVICE = optional('K_SERVICE');
