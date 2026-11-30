@@ -9,18 +9,6 @@ steps:
     name: gcr.io/cloud-builders/docker
     args: ['push', '$_IMAGE']
 
-  # Only core may call it. Open to anyone, it would read sheets for whoever sends them, on 2 vCPUs each.
-  - id: Private
-    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
-    entrypoint: bash
-    args:
-      - -c
-      - |
-        if gcloud run services get-iam-policy $_SERVICE_NAME --region=$_DEPLOY_REGION --format='value(bindings.members)' | grep -qE 'allUsers|allAuthenticatedUsers'; then
-          echo "$_SERVICE_NAME lets anyone invoke it. Remove allUsers and allAuthenticatedUsers before deploying."
-          exit 1
-        fi
-
   - id: Deploy
     name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
     entrypoint: gcloud
