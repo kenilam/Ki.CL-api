@@ -19,11 +19,11 @@ const runtime = gateway.create(environment.REGISTRY);
 const app = express();
 const server = createServer(app);
 
-app.use(clientKey.check);
-
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok' });
 });
+
+app.use(clientKey.check);
 
 app.use(
   '/client',
