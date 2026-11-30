@@ -28,10 +28,7 @@ export default defineConfig({
         '@apollo/client': { singleton: true, requiredVersion: '^4.0.0' },
       },
       dts: {
-        generateTypes: {
-          typesFolder: 'types',
-          compileInChildProcess: true,
-        },
+        generateTypes: true,
       },
     }),
   ],

@@ -9,8 +9,7 @@
     "./provider": "./src/provider.tsx"
   },
   "scripts": {
-    "build": "vite build",
-    "dev": "vite build --watch"
+    "build": "vite build"
   },
   "dependencies": {
     "@apollo/client": "^4.2.8",
