@@ -38,6 +38,7 @@ server can't be reached, images and PDFs still play their chords.
   the number of bars on each line of music, from the top, and `notes` counts the
   pitched notes. It answers 422 when it finds no music.
 - `GET /health` answers 200.
+- Every request must carry `x-client-key` matching `KICL_CLIENT_KEY`, or it gets 401. Core sends it. `make omr.run` takes the key from the repo's `.env`, and Cloud Run sets it on the service.
 
 ## How a file is read
 

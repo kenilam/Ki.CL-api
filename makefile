@@ -32,7 +32,7 @@ omr.install:
 	@echo done
 
 omr.run:
-	Omr/.venv/bin/python Omr/server.py
+	KICL_CLIENT_KEY=$$(grep -E '^KICL_CLIENT_KEY=' .env | cut -d= -f2-) Omr/.venv/bin/python Omr/server.py
 
 run:
 	@echo ⌛ running development...
