@@ -1,3 +1,4 @@
+import hmac
 import io
 import json
 import os
@@ -15,6 +16,7 @@ from PIL import Image
 import drawing
 
 PORT = int(os.environ.get('PORT', '3400'))
+CLIENT_KEY = os.environ.get('KICL_CLIENT_KEY', '')
 MAX_BYTES = 8 * 1024 * 1024
 MAX_PAGES = 4
 PDF_SCALE = 200 / 72
@@ -117,6 +119,10 @@ def read(data: bytes, kind: str) -> bytes | None:
 
 
 class Handler(BaseHTTPRequestHandler):
+    def allowed(self) -> bool:
+        given = self.headers.get('x-client-key', '')
+        return hmac.compare_digest(given.encode(), CLIENT_KEY.encode())
+
     def answer(self, status: int, body: bytes = b'', kind: str = 'text/plain') -> None:
         self.send_response(status)
         self.send_header('Content-Type', kind)
@@ -125,9 +131,17 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self) -> None:
+        if not self.allowed():
+            self.answer(401)
+            return
+
         self.answer(200 if self.path == '/health' else 404)
 
     def do_POST(self) -> None:
+        if not self.allowed():
+            self.answer(401)
+            return
+
         kind = self.headers.get('Content-Type', '').split(';')[0].strip()
         length = int(self.headers.get('Content-Length') or 0)
 
@@ -160,5 +174,8 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == '__main__':
+    if not CLIENT_KEY:
+        sys.exit('KICL_CLIENT_KEY is not set')
+
     print(f'[omr] listening on {PORT}', flush=True)
     ThreadingHTTPServer(('', PORT), Handler).serve_forever()
