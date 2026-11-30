@@ -39,9 +39,6 @@ app.use(
     },
   })
 );
-app.get('/client/@mf-types.zip', (_req, res) => {
-  res.sendFile(`${CLIENT}/types.zip`);
-});
 
 app.post('/api/session', async (req, res) => {
   const result = await admission.admit({
