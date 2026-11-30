@@ -4,7 +4,6 @@
   "type": "module",
   "private": true,
   "dependencies": {
-    "@google-cloud/storage": "^7.21.0",
     "@graphql-hive/gateway-runtime": "^2.14.2",
     "@graphql-mesh/transport-http": "^1.2.7",
     "@graphql-mesh/transport-ws": "^2.1.3",

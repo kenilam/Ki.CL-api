@@ -48,8 +48,8 @@ start:
 	@echo ✅ done
 
 # Writes Codegen/schema.graphql, the public schema of the services this client
-# covers, from their records in REGISTRY. Run it against the production registry,
-# then `make codegen`, when a service publishes a field the client needs.
+# covers, from the services at their URLs in .env. Run it against production's
+# services, then `make codegen`, when a service deploys a field the client needs.
 schema:
 	npx tsx Server/scripts/schema.ts
 

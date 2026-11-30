@@ -14,7 +14,7 @@ import * as admission from './admission.js';
 import * as clientKey from './client-key.js';
 import * as cookies from './cookies.js';
 import * as environment from './environment.js';
-import * as registry from './registry.js';
+import * as services from './services.js';
 import * as tokens from './tokens.js';
 import * as turnstile from './turnstile.js';
 
@@ -37,16 +37,7 @@ const OPERATION_PREFIX = 'kicl_';
 
 type Authorization = cookies.TokenSet | { revoke: true };
 
-let services: registry.ServiceRecord[] = [];
 let sessionless = new Set<string>();
-
-export function service(
-  name: registry.ServiceRecord['name']
-): registry.ServiceRecord | undefined {
-  return services.find((record) => {
-    return record.name === name;
-  });
-}
 
 /** What the request step decided for each HTTP request: the cookies sent on, and the cookies to set. */
 const admitted = new WeakMap<
@@ -103,7 +94,7 @@ function cookiesFor(authorization: Authorization): string[] {
     : cookies.set(authorization);
 }
 
-export function create(source: string) {
+export function create() {
   return createGatewayRuntime({
     graphqlEndpoint: '/api',
     landingPage: false,
@@ -115,11 +106,9 @@ export function create(source: string) {
     },
     pollingInterval: 30_000,
     supergraph: async () => {
-      const records = await registry.read(source);
-      const { supergraphSdl } = registry.compose(records);
+      const { supergraphSdl } = services.compose(await services.read());
 
-      services = records;
-      sessionless = registry.sessionless(supergraphSdl);
+      sessionless = services.sessionless(supergraphSdl);
 
       return supergraphSdl;
     },

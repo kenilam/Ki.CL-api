@@ -29,8 +29,8 @@ RUN yarn install --immutable
 
 COPY . .
 
-# `Client/src/generated` comes from Codegen/schema.graphql, the gateway's public
-# schema, which `make schema` refreshes from the registry.
+# `Client/src/generated` comes from Codegen/schema.graphql, the api's public
+# schema, which `make schema` refreshes from the services.
 RUN yarn codegen \
   && yarn workspace @ki-cl/client run build
 

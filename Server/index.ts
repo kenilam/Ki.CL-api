@@ -15,7 +15,7 @@ import * as turnstile from './turnstile.js';
 
 const CLIENT = appRoot.resolve('Client/dist');
 
-const runtime = gateway.create(environment.REGISTRY);
+const runtime = gateway.create();
 const app = express();
 const server = createServer(app);
 
@@ -89,6 +89,6 @@ await runtime.fetch('http://localhost/api', {
 
 server.listen(environment.PORT, () => {
   console.log(
-    `Listening on ${environment.PORT}, reading the registry at ${environment.REGISTRY}`
+    `Listening on ${environment.PORT}`
   );
 });

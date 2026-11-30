@@ -1,7 +1,7 @@
 import { createLocalJWKSet, errors, jwtVerify, type JSONWebKeySet } from 'jose';
 
 import type * as cookies from './cookies.js';
-import * as gateway from './gateway.js';
+import * as environment from './environment.js';
 import * as invoker from './invoker.js';
 
 const ALGORITHM = 'EdDSA';
@@ -14,14 +14,8 @@ type Keys = ReturnType<typeof createLocalJWKSet>;
 let keys: Promise<Keys> | undefined;
 
 async function fetchKeys(): Promise<Keys> {
-  const identity = gateway.service('identity');
-
-  if (!identity?.jwks) {
-    throw new Error('The registry has no identity record with a JWKS path.');
-  }
-
   const response = await invoker.request({
-    url: new URL(identity.jwks, identity.url),
+    url: new URL('/.well-known/jwks.json', environment.KICL_IDENTITY_URL),
   });
 
   if (!response.ok) {
