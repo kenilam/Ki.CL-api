@@ -1,5 +1,6 @@
 import { GoogleAuth } from 'google-auth-library';
 
+import * as clientKey from './client-key.js';
 import * as environment from './environment.js';
 
 const AUDIENCE = 'ki-cl-subgraphs';
@@ -37,7 +38,9 @@ export function request({
   url: URL;
   body?: object;
 }): Promise<Response> {
-  const headers = new Headers();
+  const headers = new Headers({
+    [clientKey.HEADER]: environment.KICL_CLIENT_KEY,
+  });
 
   if (url.protocol === 'https:') {
     headers.set('x-serverless-authorization', authorization());

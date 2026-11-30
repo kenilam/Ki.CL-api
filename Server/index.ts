@@ -3,10 +3,11 @@ import { createServer } from 'node:http';
 import appRoot from 'app-root-path';
 import express from 'express';
 import { useServer, type Extra } from 'graphql-ws/use/ws';
-import { WebSocketServer } from 'ws';
+import { WebSocketServer, type VerifyClientCallbackSync } from 'ws';
 import { getGraphQLWSOptions } from '@graphql-hive/gateway-runtime';
 
 import * as admission from './admission.js';
+import * as clientKey from './client-key.js';
 import * as cookies from './cookies.js';
 import * as gateway from './gateway.js';
 import * as invoker from './invoker.js';
@@ -18,6 +19,8 @@ const CLIENT = appRoot.resolve('Client/dist');
 const runtime = gateway.create(environment.REGISTRY);
 const app = express();
 const server = createServer(app);
+
+app.use(clientKey.check);
 
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok' });
@@ -69,10 +72,17 @@ useServer(
         cookie:
           context.extra.request.headers.cookie ??
           context.connectionParams?.cookie,
+        key: context.extra.request.headers[clientKey.HEADER],
       },
     };
   }),
-  new WebSocketServer({ server, path: runtime.graphqlEndpoint })
+  new WebSocketServer({
+    server,
+    path: runtime.graphqlEndpoint,
+    verifyClient: ({ req }: Parameters<VerifyClientCallbackSync>[0]) => {
+      return clientKey.matches(req);
+    },
+  })
 );
 
 await invoker.start();
