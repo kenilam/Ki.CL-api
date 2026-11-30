@@ -10,7 +10,6 @@ import * as admission from './admission.js';
 import * as clientKey from './client-key.js';
 import * as cookies from './cookies.js';
 import * as gateway from './gateway.js';
-import * as invoker from './invoker.js';
 import { precompressed } from './middleware/precompressed.js';
 import * as turnstile from './turnstile.js';
 
@@ -85,7 +84,6 @@ useServer(
   })
 );
 
-await invoker.start();
 await runtime.fetch('http://localhost/api', {
   method: 'POST',
   headers: { 'content-type': 'application/json' },

@@ -12,7 +12,6 @@
     "app-root-path": "^3.1.0",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
-    "google-auth-library": "^11.3.4",
     "graphql": "17",
     "graphql-ws": "^6.2.0",
     "jose": "^6.2.18",

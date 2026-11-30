@@ -34,7 +34,6 @@ Ki.CL-api is the api in front of the site's GraphQL services, and it serves the 
 - Introspection and the GraphQL playground at `/api` are open only when `GRAPHQL_INTROSPECTION` is `true`, so a deployment that doesn't set it stays closed. With it on, the playground's own schema query is let through without the prefix.
 - A field that changes the session sends `authorization` in its response's `extensions`: a token set, or `revoke: true`. The api sets or removes the cookies from it and removes it from the response. Only cookies the api issued or received during a request are set on its response, so a slow response can't put back tokens a renewal replaced. The api is the only cookie writer; `set-cookie` from a service is still passed on until core stops sending it.
 - A service's bare 401 becomes an `UNAUTHENTICATED` GraphQL error, so the client sees a code rather than an unexpected error.
-- Services only take internal traffic and require an invoker. On Cloud Run, `Server/invoker.ts` mints an ID token for the shared audience `ki-cl-subgraphs` and every call carries it in `X-Serverless-Authorization`, which is the api proving who it is to Cloud Run. The visitor's own credentials stay in their cookie.
 - `/api/session` runs `Server/admission.ts` for clients that don't use GraphQL and answers `{ changed }`, or `{ error, code }` with 401 or 403.
 - `cloudbuild.yaml` builds and deploys the api, for the `ki-cl-api-develop` and `ki-cl-api-main` triggers. Cloud Run lets anyone reach the api, so the client key is what keeps it closed.
 - Hive builds its schema on the first request, so `Server/index.ts` sends itself one query before it listens; otherwise a subscription arriving first fails.
@@ -45,7 +44,6 @@ Every value that differs between machines or deployments comes from the environm
 
 - `NODE_ENV`: `development` or `production`. `make run` and `make run.production` set it, and so does the Dockerfile.
 - `PORT`: the port the api listens on. Cloud Run sets it.
-- `K_SERVICE`: the service's name, which Cloud Run sets. While it's set, the api mints the ID token every call to a service carries. Leave it empty on your machine.
 - `KICL_CLIENT_KEY`: the key every request must carry in `x-client-key`, and the one the api sends on its own calls. Each environment has its own; locally it's the same value as the services and hosts on this machine.
 - `REGISTRY`: where the service records are, a bucket name or a folder outside every repo where each service on this machine writes its record with `make registry.local`.
 - `GRAPHQL_INTROSPECTION`: optional. `true` opens introspection and the playground; empty keeps both closed.
