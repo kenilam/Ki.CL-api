@@ -1,5 +1,5 @@
 import type * as cookies from './cookies.js';
-import * as gateway from './gateway.js';
+import * as environment from './environment.js';
 import * as invoker from './invoker.js';
 
 type Kind = 'anon' | 'user';
@@ -11,14 +11,8 @@ async function post<Result>({
   path: string;
   body: object;
 }): Promise<Result> {
-  const identity = gateway.service('identity');
-
-  if (!identity) {
-    throw new Error('The registry has no identity record.');
-  }
-
   const response = await invoker.request({
-    url: new URL(path, identity.url),
+    url: new URL(path, environment.KICL_IDENTITY_URL),
     body,
   });
 
