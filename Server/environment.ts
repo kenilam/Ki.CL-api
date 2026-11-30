@@ -16,6 +16,7 @@ function optional(name: string): string | undefined {
 
 export const PORT = Number(required('PORT'));
 export const REGISTRY = required('REGISTRY');
+export const KICL_CLIENT_KEY = required('KICL_CLIENT_KEY');
 export const GRAPHQL_INTROSPECTION =
   optional('GRAPHQL_INTROSPECTION') === 'true';
 export const TURNSTILE_SECRET_KEY = optional('TURNSTILE_SECRET_KEY');

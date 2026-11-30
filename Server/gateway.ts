@@ -11,6 +11,7 @@ import {
 } from 'graphql';
 
 import * as admission from './admission.js';
+import * as clientKey from './client-key.js';
 import * as cookies from './cookies.js';
 import * as environment from './environment.js';
 import * as invoker from './invoker.js';
@@ -18,7 +19,21 @@ import * as registry from './registry.js';
 import * as tokens from './tokens.js';
 import * as turnstile from './turnstile.js';
 
-const FORWARDED = ['cookie', 'accept-language', 'origin', 'authorization'];
+// The api writes its own request to each service, so the client's framing and hop-by-hop headers stay behind.
+const NOT_FORWARDED = new Set([
+  'accept',
+  'accept-encoding',
+  'connection',
+  'content-length',
+  'content-type',
+  'host',
+  'keep-alive',
+  'proxy-authorization',
+  'te',
+  'trailer',
+  'transfer-encoding',
+  'upgrade',
+]);
 const INVOKER = [
   ['x-serverless-authorization', '{context.invoker.authorization}'],
 ] as [string, string][];
@@ -118,7 +133,7 @@ export function create(source: string) {
         options: {
           subscriptions: {
             kind: 'ws',
-            headers: INVOKER,
+            headers: [...INVOKER, [clientKey.HEADER, '{context.upgrade.key}']],
             options: {
               connectionParams: { cookie: '{context.upgrade.cookie}' },
             },
@@ -164,8 +179,8 @@ export function create(source: string) {
       fromClientToSubgraphs: ({ request }) => {
         return {
           ...Object.fromEntries(
-            FORWARDED.map((name) => {
-              return [name, request.headers.get(name) ?? undefined];
+            [...request.headers].filter(([name]) => {
+              return !NOT_FORWARDED.has(name);
             })
           ),
           cookie: cookieOf(request) ?? undefined,
