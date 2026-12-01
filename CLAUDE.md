@@ -37,7 +37,7 @@ Ki.CL-api is the api in front of the site's GraphQL services, and it serves the 
 - `/api/session` runs `Server/admission.ts` for clients that don't use GraphQL and answers `{ changed }`, or `{ error, code }` with 401 or 403.
 - `cloudbuild.yaml` builds and deploys the api, for the `ki-cl-api-develop` and `ki-cl-api-main` triggers. Cloud Run lets anyone reach the api, so the client key is what keeps it closed.
 - The image bundles the server with esbuild (`yarn build:server`, into `Server/dist/index.js`) and starts it with `node` alone, so no yarn or tsx process runs beside it. Server scripts run from the repo root, and the server opens its files by paths from there, because inside the bundle every module's `import.meta.url` is the bundle's own.
-- Hive builds its schema on the first request, so `Server/index.ts` sends itself one query before it listens; otherwise a subscription arriving first fails.
+- `Server/index.ts` opens its port only once Hive has composed its first graph, asking `runtime.getSchema()` every second until it succeeds. Cloud Run sends an instance traffic as soon as its port is open, and Hive keeps a failed first composition until its next poll 30 s later, so an api that listened earlier answered every query with `{"errors":[]}` until then, and the page showed raw keys. The same call sets the schema a subscription needs when it arrives first. A service that never answers keeps the instance from starting, and Cloud Run's 240 s startup limit fails it.
 
 ## Environment
 
