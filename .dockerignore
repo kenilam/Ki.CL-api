@@ -16,6 +16,7 @@ node_modules
 
 # Build output, regenerated during the image build.
 Client/dist
+Server/dist
 Server/Types/graphql.ts
 Client/src/generated
 
