@@ -8,10 +8,9 @@ import { compression } from 'vite-plugin-compression2';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 
-// Served by Express at /client/* - base must match so chunk URLs resolve.
 export default defineConfig({
   root,
-  base: '/client/',
+  base: './',
   plugins: [
     // A .gz and a .br beside each built file, which the server sends as they are.
     compression({ algorithms: ['gzip', 'brotliCompress'] }),
@@ -19,6 +18,7 @@ export default defineConfig({
     federation({
       name: 'api',
       filename: 'remoteEntry.js',
+      manifest: true,
       exposes: {
         './client': './src/index.ts',
       },
