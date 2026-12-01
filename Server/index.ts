@@ -1,5 +1,6 @@
 import * as environment from './environment.js';
 import { createServer } from 'node:http';
+import { setTimeout } from 'node:timers/promises';
 import appRoot from 'app-root-path';
 import express from 'express';
 import { useServer, type Extra } from 'graphql-ws/use/ws';
@@ -14,6 +15,7 @@ import { precompressed } from './middleware/precompressed.js';
 import * as turnstile from './turnstile.js';
 
 const CLIENT = appRoot.resolve('Client/dist');
+const RETRY_MS = 1000;
 
 const runtime = gateway.create();
 const app = express();
@@ -81,14 +83,20 @@ useServer(
   })
 );
 
-await runtime.fetch('http://localhost/api', {
-  method: 'POST',
-  headers: { 'content-type': 'application/json' },
-  body: JSON.stringify({ query: 'query kicl_warmup { __typename }' }),
-});
+async function composed(): Promise<boolean> {
+  try {
+    await runtime.getSchema();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Cloud Run sends traffic once the port is open, and Hive answers every query with an empty error until its first composition succeeds.
+while (!(await composed())) {
+  await setTimeout(RETRY_MS);
+}
 
 server.listen(environment.PORT, () => {
-  console.log(
-    `Listening on ${environment.PORT}`
-  );
+  console.log(`Listening on ${environment.PORT}`);
 });
