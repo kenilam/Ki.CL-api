@@ -155,7 +155,6 @@ type Mutation {
   Sets the password kept with the request, once it has been confirmed.
   """
   identityPasswordChangeComplete(passwordChangeComplete: PasswordChangeCompleteInput!): Boolean
-  identityRefreshToken: Boolean @public
   identityRegister(register: RegisterInput!): Boolean @public
   identitySignIn(signIn: SignInInput!): Boolean @public
   identitySignOut: Boolean

@@ -9,7 +9,6 @@ import { getGraphQLWSOptions } from '@graphql-hive/gateway-runtime';
 
 import * as admission from './admission.js';
 import * as clientKey from './client-key.js';
-import * as cookies from './cookies.js';
 import * as gateway from './gateway.js';
 import { precompressed } from './middleware/precompressed.js';
 import * as turnstile from './turnstile.js';
@@ -43,20 +42,20 @@ app.use(
 );
 
 app.post('/api/session', async (req, res) => {
-  const result = await admission.admit({
+  const result = await admission.session({
     cookie: req.headers.cookie,
+    forwarded: admission.forwarded(req.get('x-forwarded-proto')),
     turnstileToken: req.get(turnstile.HEADER) ?? null,
   });
 
   if (!result.ok) {
     res
-      .append('Set-Cookie', result.clear ? cookies.clear() : [])
       .status(result.status)
       .json({ error: result.message, code: result.code });
     return;
   }
 
-  res.append('Set-Cookie', result.setCookies).json({ changed: result.issued });
+  res.append('Set-Cookie', result.setCookies).json({ ended: result.ended });
 });
 
 app.use(runtime.graphqlEndpoint, runtime);

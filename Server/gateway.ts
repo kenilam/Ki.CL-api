@@ -16,7 +16,6 @@ import * as cookies from './cookies.js';
 import * as environment from './environment.js';
 import * as services from './services.js';
 import * as tokens from './tokens.js';
-import * as turnstile from './turnstile.js';
 
 // The api writes its own request to each service, so the client's framing and hop-by-hop headers stay behind.
 const NOT_FORWARDED = new Set([
@@ -35,32 +34,7 @@ const NOT_FORWARDED = new Set([
 ]);
 const OPERATION_PREFIX = 'kicl_';
 
-type Authorization = cookies.TokenSet | { revoke: true };
-
 let sessionless = new Set<string>();
-
-/** What the request step decided for each HTTP request: the cookies sent on, and the cookies to set. */
-const admitted = new WeakMap<
-  Request,
-  { cookie?: string; setCookies: string[] }
->();
-
-function stateOf(request: Request) {
-  let state = admitted.get(request);
-
-  if (!state) {
-    state = { setCookies: [] };
-    admitted.set(request, state);
-  }
-
-  return state;
-}
-
-function cookieOf(request: Request | undefined): string | null | undefined {
-  return request
-    ? (admitted.get(request)?.cookie ?? request.headers.get('cookie'))
-    : undefined;
-}
 
 function introspects(operation: ReturnType<typeof getOperationAST>): boolean {
   return (
@@ -86,12 +60,6 @@ function unnamed(args: ExecutionArgs): ExecutionResult | null {
           }),
         ],
       };
-}
-
-function cookiesFor(authorization: Authorization): string[] {
-  return 'revoke' in authorization
-    ? cookies.clear()
-    : cookies.set(authorization);
 }
 
 export function create() {
@@ -131,7 +99,7 @@ export function create() {
       resolveUserFn: async (context) => {
         const header =
           (context as { upgrade?: { cookie?: string } }).upgrade?.cookie ??
-          cookieOf(context.request);
+          context.request?.headers.get('cookie');
 
         return { check: await tokens.check(cookies.parse(header)) };
       },
@@ -167,12 +135,18 @@ export function create() {
               return !NOT_FORWARDED.has(name);
             })
           ),
-          cookie: cookieOf(request) ?? undefined,
+          forwarded: admission.forwarded(
+            request.headers.get('x-forwarded-proto')
+          ),
         };
       },
-      fromSubgraphsToClient: ({ response }) => {
+      // Only identity sets the session cookies, so another service can't sign a visitor in or out.
+      fromSubgraphsToClient: ({ response, subgraphName }) => {
         return {
-          'set-cookie': response.headers.getSetCookie(),
+          'set-cookie':
+            subgraphName === 'identity'
+              ? response.headers.getSetCookie()
+              : undefined,
           'content-language':
             response.headers.get('content-language') ?? undefined,
         };
@@ -194,26 +168,17 @@ export function create() {
               return;
             }
 
-            const result = await admission.admit({
-              cookie: request.headers.get('cookie'),
-              turnstileToken: request.headers.get(turnstile.HEADER),
-            });
-            const state = stateOf(request);
-
-            if (!result.ok) {
-              state.setCookies.push(...(result.clear ? cookies.clear() : []));
-              setResult({
-                errors: [
-                  new GraphQLError(result.message, {
-                    extensions: { code: result.code },
-                  }),
-                ],
-              });
+            if (await admission.live(request.headers.get('cookie'))) {
               return;
             }
 
-            state.cookie = result.cookie;
-            state.setCookies.push(...result.setCookies);
+            setResult({
+              errors: [
+                new GraphQLError('Expired', {
+                  extensions: { code: 'EXPIRED' },
+                }),
+              ],
+            });
           },
           onExecute: ({ args, setResultAndStopExecution }) => {
             const refused = unnamed(args);
@@ -229,36 +194,7 @@ export function create() {
               setResultAndStopExecution(refused);
             }
           },
-          onSubgraphExecute: ({ executionRequest }) => {
-            const request = (
-              executionRequest.context as { request?: Request } | undefined
-            )?.request;
-
-            return ({ result, setResult }) => {
-              if (Symbol.asyncIterator in result) {
-                return;
-              }
-
-              const { authorization, ...extensions } = result.extensions ?? {};
-
-              if (!authorization) {
-                return;
-              }
-
-              if (request) {
-                stateOf(request).setCookies.push(
-                  ...cookiesFor(authorization as Authorization)
-                );
-              }
-
-              setResult({ ...result, extensions });
-            };
-          },
-          onResponse: ({ request, response }) => {
-            for (const cookie of admitted.get(request)?.setCookies ?? []) {
-              response.headers.append('set-cookie', cookie);
-            }
-
+          onResponse: ({ response }) => {
             // Every service that answered in a language says so, so one language can arrive more than once.
             const languages = response.headers.get('content-language');
 
