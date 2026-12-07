@@ -6,11 +6,18 @@ const TIMEOUT_MS = 5000;
 export function request({
   url,
   body,
+  headers: forwarded = {},
 }: {
   url: URL;
   body?: object;
+  headers?: Record<string, string | undefined>;
 }): Promise<Response> {
   const headers = new Headers({
+    ...Object.fromEntries(
+      Object.entries(forwarded).filter((entry): entry is [string, string] => {
+        return entry[1] !== undefined;
+      })
+    ),
     [clientKey.HEADER]: environment.KICL_CLIENT_KEY,
   });
 

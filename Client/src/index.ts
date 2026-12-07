@@ -3,7 +3,7 @@
 
 export { Provider } from './provider';
 export { getClient } from './apollo';
-export { onUnauthenticated } from './renewal';
+export { onEnded, onUnauthenticated, refresh } from './renewal';
 export {
   getSessionType,
   isAuthenticated,

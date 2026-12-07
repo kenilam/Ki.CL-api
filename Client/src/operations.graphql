@@ -1255,10 +1255,6 @@ mutation kicl_identityPasswordChangeComplete($passwordChangeComplete: PasswordCh
   identityPasswordChangeComplete(passwordChangeComplete: $passwordChangeComplete)
 }
 
-mutation kicl_identityRefreshToken {
-  identityRefreshToken
-}
-
 mutation kicl_identityRegister($register: RegisterInput!) {
   identityRegister(register: $register)
 }

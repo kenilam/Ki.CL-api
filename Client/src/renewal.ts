@@ -1,14 +1,11 @@
-import { print } from '@apollo/client/utilities';
-import type { FormattedExecutionResult } from 'graphql';
-
-import {
-  Kicl_IdentityRefreshTokenDocument,
-  type Kicl_IdentityRefreshTokenMutation,
-} from 'api/generated/graphql';
+import { hasSession } from 'api/utils';
 
 type Renew = () => Promise<boolean>;
 
+type Ended = () => void;
+
 let renew: Renew | undefined;
+let ended: Ended | undefined;
 let pending: Promise<boolean> | undefined;
 let refreshing: Promise<boolean> | undefined;
 
@@ -18,6 +15,17 @@ export function onUnauthenticated(next: Renew): () => void {
   return () => {
     if (renew === next) {
       renew = undefined;
+    }
+  };
+}
+
+/** Called when a renewal found the visitor's signed-in session had ended and an anonymous one took its place. */
+export function onEnded(next: Ended): () => void {
+  ended = next;
+
+  return () => {
+    if (ended === next) {
+      ended = undefined;
     }
   };
 }
@@ -34,24 +42,25 @@ export function session(): Promise<boolean> {
   return pending;
 }
 
+/** Asks `/api/session` to repair the session, once however many requests found it expired. */
 export function refresh(uri: string): Promise<boolean> {
-  refreshing ??= fetch(uri, {
+  refreshing ??= fetch(`${uri}/session`, {
     method: 'POST',
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      operationName: 'kicl_identityRefreshToken',
-      query: print(Kicl_IdentityRefreshTokenDocument),
-    }),
   })
-    .then((response) => {
-      return response.json();
-    })
-    .then(
-      (body: FormattedExecutionResult<Kicl_IdentityRefreshTokenMutation>) => {
-        return body.data?.identityRefreshToken === true;
+    .then(async (response) => {
+      if (!response.ok) {
+        return false;
       }
-    )
+
+      const body: { ended?: boolean } = await response.json();
+
+      if (body.ended) {
+        ended?.();
+      }
+
+      return hasSession();
+    })
     .catch(() => {
       return false;
     })
