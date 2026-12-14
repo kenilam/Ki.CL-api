@@ -20,6 +20,7 @@ export const KICL_IDENTITY_URL = required('KICL_IDENTITY_URL');
 export const KICL_I18N_URL = required('KICL_I18N_URL');
 export const KICL_COLOR_SWATCHES_URL = required('KICL_COLOR_SWATCHES_URL');
 export const KICL_NOTIFICATION_URL = required('KICL_NOTIFICATION_URL');
+export const KICL_ARM_URL = required('KICL_ARM_URL');
 export const KICL_CLIENT_KEY = required('KICL_CLIENT_KEY');
 export const GRAPHQL_INTROSPECTION =
   optional('GRAPHQL_INTROSPECTION') === 'true';

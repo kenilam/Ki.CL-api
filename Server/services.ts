@@ -13,6 +13,7 @@ const SERVICES = [
   { name: 'i18n', root: environment.KICL_I18N_URL },
   { name: 'color-swatches', root: environment.KICL_COLOR_SWATCHES_URL },
   { name: 'notifications', root: environment.KICL_NOTIFICATION_URL },
+  { name: 'arm', root: environment.KICL_ARM_URL },
 ] as const;
 
 type Name = (typeof SERVICES)[number]['name'];
