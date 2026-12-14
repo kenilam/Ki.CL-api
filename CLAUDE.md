@@ -42,7 +42,7 @@ Every value that differs between machines or deployments comes from the environm
 - `NODE_ENV`: `development` or `production`. `make run` and `make run.production` set it, and so does the Dockerfile.
 - `PORT`: the port the api listens on. Cloud Run sets it.
 - `KICL_CLIENT_KEY`: the key every request must carry in `x-client-key`, and the one the api sends on its own calls. Each environment has its own; locally it's the same value as the services and hosts on this machine.
-- `KICL_CORE_URL`, `KICL_IDENTITY_URL`, `KICL_I18N_URL`, `KICL_COLOR_SWATCHES_URL` and `KICL_NOTIFICATION_URL`: each service's root, the services the api composes. Locally they're dev's, or this machine's for a service you're running.
+- `KICL_CORE_URL`, `KICL_IDENTITY_URL`, `KICL_I18N_URL`, `KICL_COLOR_SWATCHES_URL`, `KICL_NOTIFICATION_URL` and `KICL_ARM_URL`: each service's root, the services the api composes. Locally they're dev's, or this machine's for a service you're running.
 - `GRAPHQL_INTROSPECTION`: optional. `true` opens introspection and the playground; empty keeps both closed.
 - `TURNSTILE_SECRET_KEY`: optional. Cloudflare Turnstile's secret key. Empty lets every new session through outside production, and refuses every new session in production.
 - `TURNSTILE_HOSTNAMES`: optional. The hostnames the widget may run on, comma-separated. Empty accepts any.
