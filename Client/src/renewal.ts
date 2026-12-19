@@ -70,3 +70,18 @@ export function refresh(uri: string): Promise<boolean> {
 
   return refreshing;
 }
+
+/**
+ * Repairs a session a request found expired, and starts a new one when it can't
+ * be. While a new one is being started, `/api/session` would only refuse again,
+ * so a request that finds the session expired then waits for that one.
+ */
+export function repair(uri: string): Promise<boolean> {
+  if (pending) {
+    return pending;
+  }
+
+  return refresh(uri).then((refreshed) => {
+    return refreshed || session();
+  });
+}

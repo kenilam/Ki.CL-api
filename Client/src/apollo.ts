@@ -17,11 +17,7 @@ import { createSocketClient } from 'api/socket';
 import { toWsUri } from 'api/ws-uri';
 
 const RENEWALS: Record<string, (uri: string) => Promise<boolean>> = {
-  EXPIRED: (uri) => {
-    return renewal.refresh(uri).then((refreshed) => {
-      return refreshed || renewal.session();
-    });
-  },
+  EXPIRED: renewal.repair,
   UNAUTHORIZED: () => {
     return renewal.session();
   },
