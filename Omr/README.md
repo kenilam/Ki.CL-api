@@ -1,7 +1,7 @@
 # Omr
 
 Reads the notes in an image or PDF of sheet music for the Kinetic Light
-experiment. The API sends it the file someone opened, gets back MusicXML,
+experiment. Core sends it the file someone opened, gets back MusicXML,
 and passes it on to the host, which plays it.
 
 A PDF made by notation software is read from how it's drawn, and anything
@@ -101,7 +101,7 @@ score, 0.9, and Interstellar's, a scan read by homr, 20.
 ## Why `lines`
 
 The chord model sometimes leaves out a bar that has no chord symbol, which
-moves every later chord a bar early. The API tells the model how many bars
+moves every later chord a bar early. Core tells the model how many bars
 each line has and numbers its bars from the start of each line, so a mistake
 stays on its own line. A line starts at a measure that begins a new system.
 
@@ -118,10 +118,9 @@ It downloads homr's models while it builds (`homr --init`) and comes to
 about 690 MB. Limited to 2 GiB, the container peaked at 1.3 GB while it read
 Fable, Interstellar and six other test files, so give the service 2 GiB.
 
-Run it as its own Cloud Run service that only the API's service account can
-invoke, and set `KINETIC_LIGHT_OMR_URL` on the API to its `https://` address.
-The API then sends an ID token for that address, taken from the metadata
-server.
+Run it as its own Cloud Run service with `KICL_CLIENT_KEY` set, and set
+`KINETIC_LIGHT_OMR_URL` on core to its `https://` address. Cloud Run lets
+anyone reach it, so the key is what keeps it closed.
 
 ## Licence
 
