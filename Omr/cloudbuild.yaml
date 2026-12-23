@@ -19,7 +19,7 @@ steps:
       - --platform=managed
       - --image=$_IMAGE
       - --region=$_DEPLOY_REGION
-      - --no-allow-unauthenticated
+      - --allow-unauthenticated
       - --ingress=all
       - --cpu=2
       - --memory=4Gi
