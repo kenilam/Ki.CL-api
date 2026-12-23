@@ -15,8 +15,7 @@ const MAX_DEPTH = 2;
 /**
  * Fields that need more than two levels. A conversation holds messages, and a
  * message holds its picture one level further down, so the default depth would
- * stop just before the picture. A Kinetic Light song's arrangement holds
- * sections, and each section its drum patterns, one level further again.
+ * stop just before the picture.
  */
 const DEPTH_BY_FIELD: Record<string, number> = {
   imageAgentAllowance: 3,
@@ -25,12 +24,6 @@ const DEPTH_BY_FIELD: Record<string, number> = {
   imageAgentThread: 3,
   imageAgentThreadUpdated: 3,
   imageAgentThreads: 3,
-  kineticLightArrange: 4,
-  kineticLightRead: 3,
-  kineticLightReading: 4,
-  kineticLightReadingUpdated: 3,
-  kineticLightReadings: 3,
-  kineticLightSave: 3,
 };
 
 const depthFor = (fieldName: string): number => {
