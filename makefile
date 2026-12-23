@@ -24,16 +24,6 @@ lint:
 	yarn run lint
 	@echo done
 
-omr.install:
-	@echo ⌛ installing the sheet reader...
-	python3.12 -m venv Omr/.venv
-	Omr/.venv/bin/pip install -q -r Omr/requirements.txt
-	Omr/.venv/bin/homr --init
-	@echo done
-
-omr.run:
-	KICL_CLIENT_KEY=$$(grep -E '^KICL_CLIENT_KEY=' .env | cut -d= -f2-) Omr/.venv/bin/python Omr/server.py
-
 run:
 	@echo ⌛ running development...
 	yarn run development

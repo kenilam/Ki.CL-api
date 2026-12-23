@@ -42,7 +42,7 @@ Every value that differs between machines or deployments comes from the environm
 - `NODE_ENV`: `development` or `production`. `make run` and `make run.production` set it, and so does the Dockerfile.
 - `PORT`: the port the api listens on. Cloud Run sets it.
 - `KICL_CLIENT_KEY`: the key every request must carry in `x-client-key`, and the one the api sends on its own calls. Each environment has its own; locally it's the same value as the services and hosts on this machine.
-- `KICL_CORE_URL`, `KICL_IDENTITY_URL`, `KICL_I18N_URL`, `KICL_COLOR_SWATCHES_URL`, `KICL_NOTIFICATION_URL` and `KICL_ARM_URL`: each service's root, the services the api composes. Locally they're dev's, or this machine's for a service you're running.
+- `KICL_CORE_URL`, `KICL_IDENTITY_URL`, `KICL_I18N_URL`, `KICL_COLOR_SWATCHES_URL`, `KICL_NOTIFICATION_URL`, `KICL_ARM_URL` and `KICL_KINETIC_LIGHT_URL`: each service's root, the services the api composes. Locally they're dev's, or this machine's for a service you're running.
 - `GRAPHQL_INTROSPECTION`: optional. `true` opens introspection and the playground; empty keeps both closed.
 - `TURNSTILE_SECRET_KEY`: optional. Cloudflare Turnstile's secret key. Empty lets every new session through outside production, and refuses every new session in production.
 - `TURNSTILE_HOSTNAMES`: optional. The hostnames the widget may run on, comma-separated. Empty accepts any.
@@ -54,10 +54,6 @@ Every value that differs between machines or deployments comes from the environm
 `Client/` is `@ki-cl/client`, a React 19 and Apollo Client package built with Vite and exposed through Module Federation. `./client` exports `Provider`, `getClient`, the typed documents and Apollo's hooks.
 
 The documents are generated from `Codegen/schema.graphql`, the public schema of the services the host calls through this client (`SERVICES` in `Server/scripts/schema.ts`, core and identity), which is committed so CI can build without reaching the services. Every other service's remote brings its own documents, so its fields stay out of this client. When a service publishes a field the client needs, the service releases first, then `make schema` and `yarn codegen` here, then the host.
-
-## Omr
-
-`Omr/` is Kinetic Light's sheet reader, a separate Python service around homr (AGPL-3.0, so it stays its own program), deployed by its own triggers from `Omr/cloudbuild.yaml` when a file under `Omr/` changes. Only core calls it, with the client key, and Cloud Run lets anyone reach it, so the key is what keeps it closed. Core calls it at `KINETIC_LIGHT_OMR_URL`. It moves with Kinetic Light.
 
 ## Writing
 
