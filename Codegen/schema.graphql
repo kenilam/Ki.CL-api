@@ -314,6 +314,23 @@ type KineticLightChord {
 }
 
 """
+A passage between repeat signs, played twice. `start` and `end` are its first and last bar, counting from 1.
+"""
+type KineticLightRepeat {
+  start: Int!
+  end: Int!
+}
+
+"""
+A passage under an octave line such as 8va. `start` and `end` are its first and last bar, counting from 1. `octaves` is how far the notes sound from where they are printed: 1 for 8va, -1 for 8vb, 2 for 15ma.
+"""
+type KineticLightOctaveShift {
+  start: Int!
+  end: Int!
+  octaves: Int!
+}
+
+"""
 A song behind a link, kept for 30 days, or for good when it's an example: a
 sheet the API read, or a MIDI or MusicXML file. For a sheet, the notes come
 from the sheet reader and everything else from a vision model. While READING,
@@ -359,6 +376,11 @@ type KineticLightReading {
   tempo: Float
   beatsPerBar: Int
   chords: [KineticLightChord!]!
+  """
+  The repeats and octave lines printed on a sheet, as the vision model read them. `musicxml` is the sheet reader's and doesn't have them applied.
+  """
+  repeats: [KineticLightRepeat!]!
+  octaveShifts: [KineticLightOctaveShift!]!
   """
   Null until the owner has asked a model to arrange the song.
   """
