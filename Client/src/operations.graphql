@@ -159,6 +159,15 @@ query kicl_kineticLightReadings {
       beat
       symbol
     }
+    repeats {
+      start
+      end
+    }
+    octaveShifts {
+      start
+      end
+      octaves
+    }
     arrangement {
       voice
       beat
@@ -223,6 +232,15 @@ query kicl_kineticLightReading($id: ID!) {
       bar
       beat
       symbol
+    }
+    repeats {
+      start
+      end
+    }
+    octaveShifts {
+      start
+      end
+      octaves
     }
     arrangement {
       voice
@@ -1118,6 +1136,15 @@ mutation kicl_kineticLightRead($file: KineticLightFile!) {
       beat
       symbol
     }
+    repeats {
+      start
+      end
+    }
+    octaveShifts {
+      start
+      end
+      octaves
+    }
     arrangement {
       voice
       beat
@@ -1156,6 +1183,15 @@ mutation kicl_kineticLightSave($song: KineticLightSongInput!) {
       beat
       symbol
     }
+    repeats {
+      start
+      end
+    }
+    octaveShifts {
+      start
+      end
+      octaves
+    }
     arrangement {
       voice
       beat
@@ -1193,6 +1229,15 @@ mutation kicl_kineticLightArrange($id: ID!, $outline: KineticLightOutline!) {
       bar
       beat
       symbol
+    }
+    repeats {
+      start
+      end
+    }
+    octaveShifts {
+      start
+      end
+      octaves
     }
     arrangement {
       voice
@@ -1330,6 +1375,15 @@ subscription kicl_kineticLightReadingUpdated {
       bar
       beat
       symbol
+    }
+    repeats {
+      start
+      end
+    }
+    octaveShifts {
+      start
+      end
+      octaves
     }
     arrangement {
       voice
