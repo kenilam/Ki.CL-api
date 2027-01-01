@@ -4,7 +4,7 @@ import type * as cookies from './cookies.js';
 import * as environment from './environment.js';
 import * as invoker from './invoker.js';
 
-const ALGORITHM = 'EdDSA';
+const ALGORITHM = 'ES384';
 const TYPE = 'at+jwt';
 
 export type Check = { sub: string } | 'missing' | 'expired' | 'invalid';
